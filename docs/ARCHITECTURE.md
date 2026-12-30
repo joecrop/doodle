@@ -308,6 +308,16 @@ to whichever instrument is in hand.
 A piano has a pedal, not a sustain level (`PIANO`, only MOCHI): there `piano_env` makes ENV's SUSTAIN how long a note
 rings once let go, and `halo` in `inst_mochi.c` lets 28 strings nobody plays sing with it.
 
+## How many voices
+
+There are `NVOICE` (12) voices, and what may sound is what they cost: `eng_cost` rates a part at 2, 3 or 4 quarters of the dearest, and
+all of them together may cost eight of the dearest (`vcap`, which the CPU guard takes down to three). So nothing asks for more
+time than eight of the dearest always did. The ratings come from timing the core on a computer, rounded up, with the sounds that
+were known to be heavy on the FM-1 at 4; read there since, as a share of a block: silence 20 %, a KOI note about 5, a PIP note about 1.5, B-SIDE alone 67 with peaks of 75.
+The guard (`eng_load`) takes a step off over 84 % and gives it back under 74. `shed` has a note go in a few ms when a dear one
+took over a light one. A string (TWANG, BARD) needs one of eight delay lines, which `line_take` hands out: more would not fit in RAM.
+The mask of voices for the second core is 16 bits of its argument. `tests/voices.c` holds all of it.
+
 ## Chords
 
 `core/chords.c` is the chords and their picture. It runs on the main loop, between `h1_key_vel` and the event
@@ -438,7 +448,7 @@ What h1 puts in the pool, about 321 KB:
 | Buffer | KB |
 |---|---|
 | Framebuffer and the copy of what the panel shows | 115 |
-| String delay lines (8 voices, 2 each) | 66 |
+| String delay lines (8 strings, 2 each) | 66 |
 | Echo | 64 |
 | Reverb | 48 |
 | Two RGB565 bands for the panel | 19 |

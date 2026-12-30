@@ -339,7 +339,7 @@ before layers had a reverb and echo of their own follows its instrument's until 
 sound, its layers too, and ECHO and SPACE are how much goes to the one echo and the
 one reverb that everything shares. Their repeats and their room are those of the largest ECHO and
 SPACE playing (unless MASTER FX sets the room), and TIME is the same for everyone. So a drum layer keeps its echo when you change to a
-dry lead, and turning the lead's ECHO up doesn't touch the drums', even on the same instrument. The eight voices are shared by all the layers, and a step holds eight
+dry lead, and turning the lead's ECHO up doesn't touch the drums', even on the same instrument. The voices are shared by all the layers, and a step holds eight
 notes in all. With the ARP on, the loop records the notes the arpeggiator played.
 A loop is FREE or 1 to 128 bars (BARS on the SEQ page, FREE to start with) and holds 1,024 notes across all its layers; a note
 that doesn't fit says `LOOP FULL` on the screen instead of going missing. With LAYERS on and a loop
@@ -379,6 +379,20 @@ SETUP pages. SAVE + a white key stores all of it in that slot, SEL + the key loa
 clears the slot. A slot is a copy: what you change after loading one stays out of it until you store it again, and
 the slots are kept through a power-off. Loading sets the PLAY, MIDI and SETUP pages too, so MIDI's channel, CLOCK
 and MAX VOL come with the slot. Loading an empty slot starts from scratch.
+
+### How many notes
+
+Eight to twelve notes sound at once, over everything: what you play, the layers, B-SIDE. It depends on the sounds, because the
+lighter ones leave room for more.
+
+| Sound | At once, on its own |
+|---|---|
+| MOCHI, PIP | 12 |
+| TIDE, URCHIN, LAVA, KNOT, INK, TURBO, PLUNK, BONK | 10 |
+| COZY, KOI, TWANG, BARD, TILT, and one of BONK's kits | 8 |
+
+Mixed sounds land in between. Past that, a new note takes over one that is fading, or else the oldest. If the FM-1 is short of time
+there are fewer, until it has caught up.
 
 ### Tracks
 
@@ -520,8 +534,7 @@ Where a set follows a scale, a sixth, ninth or eleventh that isn't in the scale 
 plainer one. The four knobs and STRUM are saved with everything else, and in the slots; h1 always starts with CHORDS off.
 
 ARP, HOLD, the loop, LAYERS and MIDI out get the chord's notes as if you had played them. A take keeps a chord
-together: it snaps as one, with its strum as you played it. A chord is four of the eight voices, so a looped
-chord under a live one uses them all. The drum kits (BONK, TILT, PLUNK) keep their own keys, and notes that come in
+together: it snaps as one, with its strum as you played it. A chord is four voices, and there are eight to twelve (see [how many notes](#how-many-notes)). The drum kits (BONK, TILT, PLUNK) keep their own keys, and notes that come in
 over MIDI are played as they are.
 
 ### B-side
@@ -558,9 +571,9 @@ through the instrument on KEYS. A step pattern works the same way, and so do cho
 themselves aren't recorded or sent out over MIDI.
 
 The drums are BONK, and the bass is TWANG, URCHIN or LAVA by the style, with the settings those instruments have now.
-A chord is four of the eight voices and the drums and bass take up to four, and they leave a chord that rings on
-alone. When you play over them they make room: a melody leaves the chord whole, and for two or three notes at once the chord
-gives up its fifth and the drums and bass keep to two voices. With many heavy sounds at once there are fewer voices to share.
+A chord is four voices and the drums and bass take up to four, out of eight to twelve, and they leave a chord that rings on
+alone. When you play over them they make room: a melody leaves the chord whole, and you have three or four notes at once
+over them. When there is no room for all of it, the chord gives up its fifth and then more, and the drums and bass keep to fewer voices, but never fewer than one each.
 
 **On a Mac,** `tools/play_mac.sh` builds h1 as a window and starts it, with sound, to play from the keyboard.
 

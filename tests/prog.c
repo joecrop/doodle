@@ -53,7 +53,7 @@ static void fresh(int i)
 {
     int k;
     h1_init(44100);
-    for (k = 0; k < 9000 && eng_vcap() < NVOICE; k++) eng_load(0);       /* (all the voices) */
+    for (k = 0; k < 9000 && eng_vcap() < 8; k++) eng_load(0);       /* (all the voices) */
     go(50);
     st.glo[0] = 240;                             /* a bar a second */
     inst(i);

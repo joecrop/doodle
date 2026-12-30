@@ -61,6 +61,7 @@ below because the route differs:
 - [ ] CHORDS, PROG on I-V-VI-IV: a tap starts it, a chord a bar, and PLAY stops it. The same on B-SIDE, then another
       instrument over it: the chords and the band go on, in time, with BUSY at 100 and no crackle, and three notes held at once all sound.
       PLAY stops them from there, and PLAY again brings them back; after HUSH it doesn't.
+- [ ] No crackle with twelve notes held on MOCHI and PIP and ten on INK, nor with B-SIDE, BUSY at 100, under four notes on MOCHI.
 - [ ] No crackle or dropouts with eight notes held on the heavy instruments (TWANG, BARD, KOI),
       with ECHO and SPACE turned up.
 - [ ] MASTER goes from silent to full without clicks. Headphones and the speaker both play. The
