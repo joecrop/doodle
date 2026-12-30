@@ -5,7 +5,8 @@
 #include "mathx.h"
 #include "gfx.h"
 
-#define NVOICE 8
+#define NVOICE 12                /* at most; how many at once is what they cost (eng_cost, synth.c) */
+#define NSTRING 8                  /* strings at once: each needs a delay line */
 #define NSTEP 64                 /* the step sequencer's pattern, at most */
 #define NSNOTE 8                 /* notes a step holds, at most */
 #ifdef H1_808
@@ -51,6 +52,8 @@ typedef struct Voice {
     uint8_t vel;                 /* the note's velocity, 1..127 (the panel's keys: 127) */
     uint8_t from, flay;          /* a chord of BAND's, which another instrument plays (part, lay 0): the part it is
                                   * recorded as and its layer. 0: any other note */
+    uint8_t quick;               /* letting go in a few ms: there is no room for it (shed) */
+    uint8_t line;                /* a string (TWANG, BARD): which ks_line is its own */
     uint8_t declick;             /* 1: it was taken over while it still sounded (voice_on_part) */
     uint32_t serial;             /* counts note-ons: the picture sees a new note when it changes */
     uint32_t stamp;              /* allocation order */
@@ -438,7 +441,8 @@ int eng_take_late(void);                         /* once: it closed after the li
 int eng_take_ends(void);                         /* main loop: the take closes at the next bar line */
 f32 eng_bar(void);                               /* main loop: beats into the sequencer's bar, -1 while it is stopped */
 void eng_load(int pct);
-int eng_vcap(void);
+int eng_vcap(void);                              /* the CPU guard: what may sound, in the dearest voices, 3..8 */
+int eng_cost(int part);                          /* a voice of it, in quarters of the dearest */
 extern volatile f32 eng_bend, eng_wheel;         /* MIDI in: the pitch bend in semitones, the mod wheel 0..1 */
 void eng_two_cores(int (*run)(void (*fn)(uint32_t), uint32_t arg), int (*wait)(void));
 void eng_clock_in(uint8_t status, uint32_t t);   /* main loop: a clock, start, continue or stop, and when it came */
@@ -449,7 +453,7 @@ f32 eng_clock_since(uint32_t *mark);
 int eng_seq_has(int inst);                       /* main loop: something recorded was played on this instrument */
 int eng_last_layer(int inst);
 extern Voice voices[NVOICE];
-extern int16_t ks_line[NVOICE][2][KS_LEN];
+extern int16_t ks_line[NSTRING][2][KS_LEN];
 extern uint32_t eng_rng;
 
 /* chords.c: CHORDS (hold ARP), main loop */

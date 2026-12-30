@@ -125,6 +125,8 @@ static struct {
     uint8_t alt;                 /* F# G# A# down now: MOD_ bits */
     int8_t pos;                  /* where in the set's order, -1: before it */
     f32 beats, beat_was;         /* since C# or D# went down */
+    f32 at_was;                  /* where in the bar the last frame was */
+    uint32_t t_was, slow;        /* when that was, and how long frames take just now (ms) */
     int8_t key;                  /* the key down whose chord sounds, -1 */
     int8_t go, go_grp;           /* C# or D# while it is down, -1; the octave it steps in */
     uint8_t latched;             /* the key is up and HOLD keeps it */
@@ -740,8 +742,12 @@ SMALL void chords_key(int key, int down, int vel)
 /* C# or D# held, or a progression: the next every bar, on the engine's own beat (so with the loop, and with CLOCK IN) */
 void chords_beat(f32 beat)            /* (the sequencer going, on its bar lines) */
 {
-    f32 d = fractf(beat - C.beat_was + 1.0f), bar = (f32)seq_bar_ticks() * (1.0f / 96.0f), left, at, beats;
+    f32 d = fractf(beat - C.beat_was + 1.0f), bar = (f32)seq_bar_ticks() * (1.0f / 96.0f), left, at = eng_bar(), beats;
+    int crossed = at >= 0.0f && at < C.at_was - bar * 0.5f;
     C.beat_was = beat;
+    C.at_was = at;
+    C.slow = (uint32_t)imax(imin((int)(now - C.t_was), 200), (int)(C.slow * 7u / 8u));
+    C.t_was = now;
     if (C.run && C.home) {                       /* (whatever stopped its drums has stopped it: PLAY, a clock, a clear) */
         if (band_running())
             C.seen = 1;
@@ -750,19 +756,20 @@ void chords_beat(f32 beat)            /* (the sequencer going, on its bar lines)
             return;
         }
     }
-    if (C.key < 0 || (C.go < 0 && !C.run) || d > 0.5f)  /* (more than half: it was set back) */
+    if (C.key < 0 || (C.go < 0 && !C.run) || d > 0.75f) /* (more than that: it was set back; a slow frame can be half a beat) */
         return;
     C.beats += d;
     left = bar - C.beats;
-    at = eng_bar();
     if (at >= 0.0f) {                            /* the next bar line, but for one less than half a bar after the key: */
         left = bar - at;                         /* pressed a little early, it was pressed for that one */
         if (C.beats + left < bar * 0.5f)
             left += bar;
+        if (crossed && C.beats > bar * 0.5f)     /* (the frame came too late for it: now, then, and not a bar on) */
+            left = 0.0f;
     }
     beats = left;
     left *= 60000.0f / (f32)iclamp(st.glo[0], 40, 240);
-    if (left < 60.0f) {                          /* (a frame or two before: the engine strikes it on the beat) */
+    if (left < (f32)imax(60, (int)C.slow * 3 / 2)) {     /* (a frame or two before, however long they take: the engine strikes it on the beat) */
         C.beats = -beats;
         ahead = (int)maxf(left, 0.0f);
         if (C.run && C.go < 0 && !away() && (C.last || eng_take_ends())) {      /* recorded: from here on the loop has it */

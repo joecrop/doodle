@@ -113,6 +113,8 @@ H1_RAM static void bonk_render(Voice *v, const Blk *b, f32 *out, int n)
     f32 mf = (type == COW ? d->f0 : 320.0f) * ratio * (type == CRASH ? 1.31f : 1.0f);
     f32 drive = 1.0f + 2.5f * K.punch + 3.0f * K.dirt, click = (type == KICK || type <= TOMH) ? 0.5f * K.punch : 0.0f;
     f32 crush = clampf(k->crush + 0.8f * K.dirt * K.dirt, 0.0f, 0.95f), hold = v->s[12], hc = v->s[13], hstep = 1.0f - crush * 0.93f;
+    f32 mp[6], ms[6], f1;
+    int ton, noi, met, swept;
     int nmet = type == COW ? 2 : 6, clap = type == CLAP, crash = type == CRASH, hat = type == HAT || type == OHAT || crash;
     f32 nfc = d->nfc * k->bright * (0.7f + 0.6f * v->r2), mfc = minf(5200.0f * k->bright, 15000.0f), rise = 1.0f;
 
@@ -143,10 +145,20 @@ H1_RAM static void bonk_render(Voice *v, const Blk *b, f32 *out, int n)
     svf_set(&fn, (K.algo == 7 && d->tone > 0.0f ? f0 * 2.0f : nfc), K.algo == 7 && !hat ? 9.0f : d->nq, b->isr);
     svf_set(&fm, mfc, 0.8f, b->isr);
 
+    /* what has died away is left out: a kick's noise is gone in 0.1 s, its tone goes on for one */
+    ton = tone > 0.0f && at * tone > 3e-5f;
+    noi = nlev > 0.0f && (an * nlev > 3e-5f || (clap && v->u[1] <= 1300u));
+    met = mlev > 0.0f && am * mlev > 3e-5f;
+    swept = absf(sweep * sw) > 5e-4f;            /* (and the pitch once it has landed: under a cent) */
+    f1 = minf(f0, 12000.0f) * b->isr;
+    for (j = 0; j < 6; j++) {
+        mp[j] = v->ph[j];
+        ms[j] = mf * METAL[j] * b->isr;
+    }
     for (i = 0; i < n; i++) {
         f32 x = 0.0f, nz, lo, bp, f;
-        if (tone > 0.0f) {
-            f = minf(f0 * exp2fx(sweep * sw), 12000.0f) * b->isr;
+        if (ton) {
+            f = swept ? minf(f0 * exp2fx(sweep * sw), 12000.0f) * b->isr : f1;
             ph += f;
             if (ph >= 1.0f) ph -= 1.0f;
             fb = tsin(ph + fb * k->fm * 0.32f + (k->fm > 1.0f ? 0.3f * tsin(ph * 2.41f) * at : 0.0f));
@@ -161,7 +173,7 @@ H1_RAM static void bonk_render(Voice *v, const Blk *b, f32 *out, int n)
             sw *= ks;
             at *= kt;
         }
-        if (nlev > 0.0f) {
+        if (noi) {
             nz = noise_s(&v->u[0]);
             SVF_TICK(fn, &v->s[0], nz, lo, bp);
             x += nlev * an * (d->nmode == 0 ? lo : (d->nmode == 1 ? bp * 1.4f : nz - lo - bp * fn.k));
@@ -169,12 +181,12 @@ H1_RAM static void bonk_render(Voice *v, const Blk *b, f32 *out, int n)
             if (clap && (v->u[1] == 420u || v->u[1] == 860u || v->u[1] == 1300u))
                 an = 1.0f;                       /* three hands, then the room */
         }
-        if (mlev > 0.0f) {
+        if (met) {
             f32 m = 0.0f;
             for (j = 0; j < nmet; j++) {
-                f32 p = v->ph[j] + mf * METAL[j] * b->isr;
+                f32 p = mp[j] + ms[j];
                 if (p >= 1.0f) p -= (f32)(int)p;
-                v->ph[j] = p;
+                mp[j] = p;
                 m += p < 0.5f ? 1.0f : -1.0f;
             }
             m *= nmet == 2 ? 0.5f : 0.22f;
@@ -198,8 +210,10 @@ H1_RAM static void bonk_render(Voice *v, const Blk *b, f32 *out, int n)
         }
         out[i] = x;
     }
+    for (j = 0; j < 6; j++)
+        v->ph[j] = mp[j];
     v->s[4] = at; v->s[5] = an; v->s[6] = am; v->s[7] = sw; v->s[9] = ph; v->s[11] = fb; v->s[12] = hold; v->s[13] = hc;
-    if (v->u[1] > 1400u && at * tone < 1e-4f && an * nlev < 1e-4f && am * mlev < 1e-4f) {   /* (the hit has died: the envelope would keep it rendering silence for as long as the step and the release) */
+    if (v->u[1] > 1400u && at * tone < 3e-4f && an * nlev < 3e-4f && am * mlev < 3e-4f) {   /* (the hit has died: the envelope would keep it rendering silence for as long as the step and the release) */
         v->gate = 0;
         v->stage = 4;
         v->env = 0.0f;

@@ -120,7 +120,7 @@ H1_RAM static void pluck_render(Voice *v, const Blk *b, f32 *out, int n, f32 pit
 {
     const BAlgo *a = &BA[B.algo];
     const SmpZone *z = smp_zone(a->bank, v->q[1], pitch);
-    int16_t *line = ks_line[v->idx][0], *line2 = ks_line[v->idx][1];
+    int16_t *line = ks_line[v->line][0], *line2 = ks_line[v->line][1];
     f32 e[CTRL], tl = v->s[12], c = B.course * 0.9f, hiss = B.age * B.age * 0.004f, lev = a->level * B_PLUCK;
     f32 g = clampf(v->ph[4] * B.gs, 0.05f, 0.985f), t60 = clampf(v->ph[5], 0.05f, 20.0f) * B.ts, t1[3], t2[3];
     Str s1, s2;

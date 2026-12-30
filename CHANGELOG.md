@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.10.0
+
+Identity `FM-1_483001000`. It installs over 0.9.1, 0.9.0 and 0.8.0.
+
+**More notes at once: up to twelve, from eight.** The light sounds leave room for more: MOCHI and PIP have twelve, most others ten,
+and the heaviest eight as before. Over B-SIDE there are three or four notes for you, with its chord whole and three or four voices of
+drums and bass.
+
+**Fixed**: B-SIDE's first moment could take notes away that never came back while it played, so a solo over it was down to one or two.
+They now come back as soon as there is time for them.
+
+**Fixed**: a progression skipped a chord when the picture was slow (under 15 frames a second or so, as with KOI over B-SIDE).
+
+**The drums take less of the FM-1's time**: what has died away in a hit is no longer worked out.
+
+**Fixed**: when the FM-1 was short of time, a couple of heavy notes (KOI) over B-SIDE silenced its drums for bars on end. A drum and the
+bass now always have a place, and the chord thins out first.
+
+**Fixed**: a key let go of just as B-SIDE's chord struck the same note could leave that note out of the chord.
+
 ## 0.9.1
 
 Identity `FM-1_483000901`. It installs over 0.9.0.

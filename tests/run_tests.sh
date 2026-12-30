@@ -146,6 +146,10 @@ ASAN_OPTIONS=detect_leaks=0 build/h1chords
 "${CC:-cc}" -std=c99 -O1 -g -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all -w \
     core/*.c tests/prog.c -o build/h1prog -lm
 ASAN_OPTIONS=detect_leaks=0 build/h1prog
+# how many notes at once: up to twelve by what they cost, the strings' delay lines, B-SIDE with a solo, one core and two
+"${CC:-cc}" -std=c99 -O1 -g -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all -w \
+    core/*.c tests/voices.c -o build/h1voices -lm -lpthread
+ASAN_OPTIONS=detect_leaks=0 build/h1voices
 # the battery: the white keys at boot and with HOME held, BATTERY LOW on the last bar
 "${CC:-cc}" -std=c99 -O1 -g -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all -w \
     core/*.c tests/battery.c -o build/h1battery -lm
