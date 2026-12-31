@@ -516,11 +516,11 @@ int main(void)
         for (i = 0; i < 4; i++) chords_knob(i, &v[i], &max, &t);
         CHECK(v[0] == 8 && v[1] == 7 && v[2] == 5 && v[3] == 14 && !strcmp(t, "COLTRANE"), "the four knobs are kept, through ENV's reset too");
         CHECK(!chords_on(), "and CHORDS starts off");
-        ((H1State *)keep)->ip[0].mix[1] = ((H1State *)keep)->ip[0].mix[2] = ((H1State *)keep)->ip[1].mix[1] = ((H1State *)keep)->ip[1].mix[2] = 0;
+        ((H1State *)keep)->ip[0].mix[1] = ((H1State *)keep)->ip[0].mix[2] = ((H1State *)keep)->ip[1].mix[1] = ((H1State *)keep)->ip[1].mix[2] = ((H1State *)keep)->ip[2].mix[2] = 0;
         h1_state_load(keep, n); go(100);
         for (i = 0; i < 4; i++) chords_knob(i, &v[i], &max, &t);
         CHECK(v[0] == 6 && v[1] == 5 && v[2] == 0 && v[3] == 0, "a state from before CHORDS: as new");
-        ((H1State *)keep)->ip[0].mix[1] = ((H1State *)keep)->ip[0].mix[2] = ((H1State *)keep)->ip[1].mix[1] = ((H1State *)keep)->ip[1].mix[2] = 255;
+        ((H1State *)keep)->ip[0].mix[1] = ((H1State *)keep)->ip[0].mix[2] = ((H1State *)keep)->ip[1].mix[1] = ((H1State *)keep)->ip[1].mix[2] = ((H1State *)keep)->ip[2].mix[2] = 255;
         h1_state_load(keep, n); go(100);
         for (i = 0; i < 4; i++) { chords_knob(i, &v[i], &max, &t); CHECK(v[i] >= 0 && v[i] <= max, "any bytes there: in range"); }
     }

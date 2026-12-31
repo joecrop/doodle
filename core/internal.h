@@ -334,6 +334,17 @@ typedef struct PageDef {
 } PageDef;
 
 extern const PageDef pages[NPAGE];
+/* guide.c: what is what, where you are */
+int guide_on(void);
+void guide_close(void);
+void guide_inst(void);
+void guide_basics(int n);                        /* what every instrument shares: 0 holds, 1 recording, 2 volume, 3 around, 4 saving */
+void guide_mixer(int n);                         /* 0 how to open it, 1 the mixer, 2 TRACKS, 3 MOVES, 4 SONG */
+void guide_chords(void);
+void guide_page(int pg);
+int guide_knobs(void);
+void guide_turn(int d);
+void guide_draw(void);
 const ParamDef *page_param(int page, int i);     /* (the SEQ page's last column depends on its mode) */
 uint8_t *page_value(int page, int i);
 

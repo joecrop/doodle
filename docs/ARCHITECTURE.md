@@ -308,6 +308,13 @@ to whichever instrument is in hand.
 A piano has a pedal, not a sustain level (`PIANO`, only MOCHI): there `piano_env` makes ENV's SUSTAIN how long a note
 rings once let go, and `halo` in `inst_mochi.c` lets 28 strings nobody plays sing with it.
 
+## The guide
+
+`core/guide.c` draws it, and `ui.c` (`guide_ask`, `guide_tap`, `guide_held`) opens it on HOME twice and turns the buttons' taps into its
+topics. The words are `docs/guide.txt`; after a change run `tools/guide.py`, which packs them into `core/guide_data.h` (byte pairs, 4.5 KB in
+2.6). The knobs' names are not in it: they come from the instrument or the page. `tests/guide.c` checks that every line fits, and with a
+folder as its argument writes every screen there as a picture.
+
 ## How many voices
 
 There are `NVOICE` (12) voices, and what may sound is what they cost: `eng_cost` rates a part at 2, 3 or 4 quarters of the dearest, and
@@ -345,7 +352,11 @@ hand after the line, at the next one, and leaves out the chord it had just gone 
 PLAY remembers what it stopped (`C.back`, `chords_play`): `EV_PLAY` with 1 starts the band whatever is in hand. A band that a
 layer of the loop was playing (`band_lay`) is left to the loop.
 
-COLOR, SPREAD, STRUM, PROG and SET are kept in `mix[1]` and `mix[2]` of the first instrument and of the second, bytes
+There are two PROGs (`C.prog`): B-SIDE's, and one for every other instrument. `PROG` is the one that counts now: B-SIDE's also under another
+instrument while its progression runs.
+
+COLOR, SPREAD, STRUM, SET and B-SIDE's PROG are kept in `mix[1]` and `mix[2]` of the first instrument and of the second, the other PROG in the
+third's `mix[2]`, bytes
 that were zero in every state before (`chords_pack`). Up to 0.8.0 six of the sets were songs: `unpack` makes them PROGs.
 
 The river keeps its shoreline in LAVA's field (`h1_scratch`): only one of the two is ever drawn in a frame.

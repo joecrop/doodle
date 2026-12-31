@@ -3086,7 +3086,7 @@ static APART void inst_leave(int keep)
     nlate = n;
 }
 
-static void handle(uint32_t e)
+static APART void handle(uint32_t e)
 {
     int type = (int)(e >> 8 & 255u), a = (int)(e & 255u), vel = (int)(e >> 16 & 127u), midi = (int)(e >> 23 & 1u);
     switch (type) {
@@ -4855,7 +4855,7 @@ const uint8_t *eng_loop_blob(uint32_t *size)
 
 /* After the state (h1_state_load), before the audio starts. Anything that does not read as a loop is refused
  * and the loop stays empty; every value is brought into range. */
-int eng_loop_load(const uint8_t *b, uint32_t n)
+SMALL int eng_loop_load(const uint8_t *b, uint32_t n)
 {
     uint32_t ne, len, i, k = 0;
     if (!b || n < LOOP_HEAD || get16(b) != (LOOP_MAGIC & 0xFFFFu) || get16(b + 2) != (LOOP_MAGIC >> 16) || b[4] != LOOP_VERSION)

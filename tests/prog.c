@@ -5,6 +5,7 @@
  *   PLAY     stops it, and so do HUSH, FREE, ARP held and, on a plain instrument, PRESETS; nothing is left sounding
  *   B-SIDE   it goes on under any other instrument, whose keys are notes, LAYERS on or off: on the bar lines, no chord
  *            missing or doubled, OCT the hand's alone; PLAY from there stops it, PLAY in B-SIDE starts it at the first chord
+ *   two      PROGs: B-SIDE's own, and one for all the others, on FREE until it is turned there
  *   a take   of it is the loop's from where it closes; one played over it has only what was played
  *   ARP held opens the river on every instrument, and B-SIDE's records again; STRUM is on the ARP page while that is off
  *   saved    PROG and STRUM; a SET of 0.8.0's that was a song is that song; a note of MOCHI's GRAND is its STAGE's */
@@ -320,13 +321,16 @@ static void screens(void)
     for (i = 0; i < 26; i++) {                   /* 0.8.0's twenty-six sets */
         static const char *const SONG[6] = {"I-V-VI-IV", "II-V-I", "50S", "CANON", "12 BAR", "ROYAL ROAD"};
         ((H1State *)(void *)keep)->ip[1].mix[1] = (uint8_t)(i + 1);
-        ((H1State *)(void *)keep)->ip[1].mix[2] = 0;
+        ((H1State *)(void *)keep)->ip[1].mix[2] = ((H1State *)(void *)keep)->ip[2].mix[2] = 0;
+        ((H1State *)(void *)keep)->inst = I_BAND;
         h1_state_load(keep, n); go(20);
         chords_knob(3, &v, &max, &t);
         CHECK(i < 20 ? v == i : !strcmp(t, i == 24 ? "BLUES" : "MAJOR"), "an older state's SET");
         chords_knob(2, &v, &max, &t);
-        CHECK(!strcmp(t, i < 20 ? "FREE" : SONG[i - 20]), "and a song is its PROG");
+        CHECK(!strcmp(t, i < 20 ? "FREE" : SONG[i - 20]), "and a song is B-SIDE's PROG");
     }
+    fresh(0);
+    hold(H1_BTN_ARP, 700);
     chords_knob(2, &v, &max, &t);
     CHECK(max == 18, "nineteen PROGs");
     for (i = 0; i <= max; i++) {                 /* each is kept, with a SET beside it; and every one plays through */
@@ -535,6 +539,54 @@ static void back(int lay, int pr)
     PLAYED;
     CHECK(SILENT && !looping(), "and stops both");
 }
+/* B-SIDE's PROG is its own: nothing plays by itself on another instrument until PROG is turned there */
+static void two(void)
+{
+    static uint8_t keep[4096];
+    const char *t;
+    uint32_t m, n;
+    int v, max, i;
+    fresh(I_BAND);
+    prog(2);
+    inst(1);
+    hold(H1_BTN_ARP, 700);
+    chords_knob(2, &v, &max, &t);
+    CHECK(v == 0 && !chords_row(), "PROG set on B-SIDE: FREE on KOI");
+    for (i = 7; i < 17; i += i == 7 ? 7 : 2) { key(i); go(1200); CHECK(none() && !chords_running(), "and a key there is a key"); }
+    h1_key(7, 1); go(2300);
+    CHECK(is(0, AX[0]), "held for two bars, the same chord");
+    h1_key(7, 0); go(60);
+    PLAYED;
+    CHECK(!chords_running(), "PLAY starts none either");
+    PLAYED;
+    hold(H1_BTN_ARP, 700);
+    inst(I_BAND);
+    chords_knob(2, &v, &max, &t);
+    CHECK(v == 2, "B-SIDE has its own still");
+    key(7); go(300);
+    inst(1); go(1000);
+    CHECK(chords_running() && is(1, AX[1]), "and goes on under KOI, on FREE");
+    PLAYED; CHECK(SILENT, "PLAY stops it from there");
+    PLAYED; CHECK(chords_running() && is(1, AX[0]) && band_running(), "and brings it back");
+    go(1000); CHECK(is(1, AX[1]), "in its own order");
+    PLAYED;
+    hold(H1_BTN_HOME, 800);
+    hold(H1_BTN_ARP, 700);
+    prog(8);                                     /* turned here: here alone, and on the other instruments */
+    key(7); go(60);
+    CHECK(chords_running() && !band_running(), "PROG turned on KOI: it plays by itself there");
+    PLAYED;
+    inst(2); chords_knob(2, &v, &max, &t);
+    CHECK(v == 8, "the same on TIDE");
+    memcpy(keep, h1_state(&n), n = (uint32_t)sizeof(H1State));
+    h1_init(44100); go(60); h1_state_load(keep, n); go(60);
+    chords_knob(2, &v, &max, &t); CHECK(v == 8, "kept");
+    inst(I_BAND); chords_knob(2, &v, &max, &t); CHECK(v == 2, "and B-SIDE's");
+    ((H1State *)(void *)keep)->ip[2].mix[2] = 0; /* as 0.10.0 saved it */
+    h1_state_load(keep, n); go(60);
+    chords_knob(2, &v, &max, &t); CHECK(v == 0, "a state with one PROG: the others are on FREE");
+    inst(I_BAND); chords_knob(2, &v, &max, &t); CHECK(v == 2, "and it is B-SIDE's");
+}
 static void back_plain(void)                     /* a progression with no band */
 {
     fresh(0);
@@ -580,6 +632,7 @@ int main(void)
     }
     for (c = 0; c < 4; c++)
         back(c & 1, c >> 1);
+    two();
     back_plain();
     back_layer();
     led(0);

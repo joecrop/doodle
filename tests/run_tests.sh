@@ -150,6 +150,11 @@ ASAN_OPTIONS=detect_leaks=0 build/h1prog
 "${CC:-cc}" -std=c99 -O1 -g -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all -w \
     core/*.c tests/voices.c -o build/h1voices -lm -lpthread
 ASAN_OPTIONS=detect_leaks=0 build/h1voices
+# the guide on the screen: HOME twice, what the buttons do in it, and that every line fits; its words as packed as they are written
+python3 tools/guide.py > /dev/null && git diff --exit-code --stat -- core/guide_data.h
+"${CC:-cc}" -std=c99 -O1 -g -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all -w \
+    core/*.c tests/guide.c -o build/h1guide -lm
+ASAN_OPTIONS=detect_leaks=0 build/h1guide
 # the battery: the white keys at boot and with HOME held, BATTERY LOW on the last bar
 "${CC:-cc}" -std=c99 -O1 -g -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all -w \
     core/*.c tests/battery.c -o build/h1battery -lm
