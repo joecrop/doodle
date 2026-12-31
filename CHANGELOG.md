@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.11.0
+
+Identity `FM-1_483001100`. It installs over 0.10.0, 0.9.1, 0.9.0 and 0.8.0.
+
+**A guide on the screen: tap HOME twice.** It explains the screen you were on: what each knob does, then the buttons worth
+knowing, such as holding ARP for chords and holding PLAY for the volume of each track. SELECT turns its screens, a button shows
+its own, and HOME or any key closes it. One tap of HOME says how to open it.
+
+**Fixed**: a progression picked on B-SIDE also started by itself when you played chords on any other instrument. B-SIDE now has its
+own PROG, and the other instruments share a separate one, which starts on FREE. In a saved state the progression stays B-SIDE's.
+
 ## 0.10.0
 
 Identity `FM-1_483001000`. It installs over 0.9.1, 0.9.0 and 0.8.0.

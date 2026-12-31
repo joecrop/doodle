@@ -250,6 +250,10 @@ to a DAW. Hold both again to go back. It's never kept, so the FM-1 always starts
 
 ## Hotkeys
 
+**The guide is on the FM-1 too:** tap HOME twice. It explains what is in front of you: the instrument's four knobs, a settings
+page, the chords or the mixer, and then the buttons worth knowing. SELECT turns its screens. While it's open, a tap of a button
+shows what that button is for instead of doing it, and holding one does what it always does. HOME closes it, and so does a key, which plays.
+
 | Control | What it does |
 |---|---|
 | PRESETS | Instrument |
@@ -272,6 +276,7 @@ to a DAW. Hold both again to go back. It's never kept, so the FM-1 always starts
 | hold PLAY | With LAYERS on: the mixer. A fader for each layer, and LIVE for what you play. KNOB 1 is LIVE's volume, KNOB 2 its place left to right, KNOB 3 its REVERB and KNOB 4 its ECHO (the FX page's SPACE and ECHO). The white keys are the layers: hold one and turn KNOB 1 for its volume, KNOB 2 for its place, KNOB 3 for its reverb and KNOB 4 for its echo, tap one to mute it, tap it twice to solo it, hold one and press REC to clear it. SELECT turns to [TRACKS](#tracks), then [MOVES](#moves), and back. A quick tap of PLAY still stops and starts |
 | hold PLAY longer | With LAYERS on: past about half a second the view's corners are marked, and the view stays when PLAY is let go, so PLAY needn't be held for any of the above. A tap of PLAY still stops and starts; hold PLAY again (it closes as the hold passes the same mark) or press any other button to close it |
 | hold PLAY, press OCT+ / OCT- / EDIT | SONG: OCT+ makes a part of the layers heard now (up to 16), OCT- takes the last part off, EDIT turns the song on and off. On, the parts play in order, round and round, each as long as its longest layer |
+| HOME, HOME | The guide (above). The first tap says `HOME AGAIN: GUIDE`; the second has to come while it does |
 | hold HOME | Silence everything, and show the battery on the white keys while you hold it: they light from the left, four keys a bar (a quarter lit is the last bar). On USB power a light sweeps across them, trailing off, again and again. The keys go back as soon as you let go. The same shows when the FM-1 starts: two seconds, or one sweep on USB power. On the last bar the screen says `BATTERY LOW`, again every five minutes until it's charged |
 | hold OCT − and OCT + | USB host for a keyboard, or back to the computer (a tap of both is the middle octave) |
 | SAVE | Save the settings now, even while a tail still rings (`SAVED`). They also save by themselves once nothing sounds |
@@ -491,6 +496,9 @@ You can also hold F#, G# or A# while you press a white key. With HOLD on, tap th
 bar, with no key held. The row at the bottom shows four bars of it, with a box round the chord that sounds. Tap another key to
 jump there, D# and C# to step on and back, and F#, G# or A# to change the chord that sounds. PLAY stops it, and PLAY again
 starts it from its first chord. HUSH and PROG on FREE stop it for good.
+
+B-SIDE has a PROG of its own, and all the other instruments share another. Both start on FREE. So a progression picked on B-SIDE goes on
+under your solo, and chords on another instrument are yours to play until you turn PROG there too.
 
 - **OWN** is the set's own usual order
 - The others go with any set: I-V-VI-IV is C G Am F on MAJOR and C Gm Am F on MIXOLYDIAN

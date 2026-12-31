@@ -1467,6 +1467,7 @@ SMALL void h1_key_vel(int key, int down, int vel)
         int note = key_pitch(key);
         if (key_down[key])
             return;
+        guide_close();                           /* (and it plays) */
         key_down[key] = 1;
         key_note[key] = (uint8_t)note;
         clamp_vel(key, vel);
@@ -1650,6 +1651,85 @@ static void play(void)
     if (!chords_play(idle, (seq_running() || chords_running()) && !(seq.loop_state == LOOP_ARMED && st.seq[6] && st.seq[0] != SEQ_STEP)))
         eng_post(EV_PLAY, 0);
 }
+/* ---- the guide (guide.c) ----------------------------------------------------------------
+ * HOME says HOME AGAIN: GUIDE, and HOME again while it does opens it on what was there before the first: a page, the mixer,
+ * the chords, the instrument. In it a button shows what it is for instead (its page comes up under it, so its knobs
+ * work); what holding one does it does as ever, and the guide is gone. So it is with a key, which plays. */
+#define ASK_MS 1500u
+static uint32_t ask_ms;
+static uint8_t ask, ask_pg, ask_flip, ask_lv;    /* HOME was tapped: on this page; it turned the chords' picture over; the layer view + 1 */
+SMALL static APART void guide_ask(void)
+{
+    if (!ask) {
+        ask = !beat_live();
+        ask_ms = now;
+        ask_pg = (uint8_t)page;
+        ask_flip = page == PG_HOME && chords_live();
+        if (ask)
+            toast("HOME AGAIN: GUIDE", 0, 0, 0, -1);
+        return;
+    }
+    ask = 0;
+    toast_t = 9.0f;
+    page = ask_pg;
+    if (ask_flip)
+        chords_flip();
+    if (ask_lv)
+        guide_mixer(ask_lv);
+    else if (page != PG_HOME)
+        guide_page(page);
+    else if (chords_view())
+        guide_chords();
+    else
+        guide_inst();
+}
+/* a tap of btn with the guide up: 1, it is dealt with. FX and PLAY do theirs going down, the others coming up. */
+SMALL static APART int guide_tap(int btn, int down)
+{
+    static const int8_t PG[H1_NBTN] = {PG_FX, PG_KEYS, PG_ENV, PG_LFO, -3, PG_GLO, 0, -5, PG_ARP, PG_SEQ, 0, -2, 0, 0};
+    int pg = PG[btn];
+    if (!guide_on() || btn == H1_BTN_OCTDN || btn == H1_BTN_OCTUP || down != (btn == H1_BTN_FX || btn == H1_BTN_PLAY))
+        return 0;
+    if (btn == H1_BTN_HOME) {
+        guide_close();
+        return 1;
+    }
+    if ((btn == H1_BTN_PLAY || btn == H1_BTN_REC) &&
+        (seq.write || seq.loop_state == LOOP_ARMED || seq.loop_state == LOOP_REC || seq.loop_state == LOOP_DUB)) {
+        guide_close();                           /* (a take is waiting or on: these are its buttons) */
+        return 0;
+    }
+    if (btn == H1_BTN_PLAY)
+        guide_mixer(0);
+    else if (pg < 0) {
+        page = PG_HOME;
+        guide_basics(-pg - 1);
+    } else {
+        if (page != pg || pg == PG_FX)           /* (FX again: MASTER FX, and round) */
+            open_page(pg);
+        if (page == PG_HOME)
+            open_page(pg);
+        guide_page(page);
+    }
+    return 1;
+}
+/* what is held has done its own: out of its way. PLAY held: the layer view, as ever */
+SMALL static APART void guide_held(void)
+{
+    int i;
+    if (ask && now - ask_ms > ASK_MS)
+        ask = 0;
+    for (i = 0; i < H1_NBTN && guide_on(); i++)
+        if (btn_held >> i & 1u) {
+            if (i == H1_BTN_PLAY && st.seq[6] && now - btn_ms[i] > 550u) {
+                lv_play = lv_used = 1;
+                lv_defer = 0;
+                lv_key = -1;
+                guide_close();
+            } else if (i != H1_BTN_PLAY && btn_fired[i])
+                guide_close();
+        }
+}
 SMALL void h1_button(int btn, int down)
 {
     if (btn < 0 || btn >= H1_NBTN)
@@ -1666,7 +1746,7 @@ SMALL void h1_button(int btn, int down)
             lv_key = -1;
         }
         /* a button with a hold does its tap on the way up, and only if the hold never fired */
-        if (btn_fired[btn])
+        if (btn_fired[btn] || guide_tap(btn, 0))
             return;
         if (btn == H1_BTN_REC && beat_live()) {  /* the 808: what is struck goes on the grid */
             beat_rec();
@@ -1682,6 +1762,9 @@ SMALL void h1_button(int btn, int down)
         if (btn == H1_BTN_SEQ)
             open_page(PG_SEQ);
         if (btn == H1_BTN_HOME) {
+            guide_ask();
+            if (guide_on())
+                return;
             if (page == PG_HOME && chords_live()) {
                 chords_flip();                   /* CHORDS: the river, or the instrument's picture (and its knobs) */
                 vis.fresh = 1;
@@ -1734,6 +1817,12 @@ SMALL void h1_button(int btn, int down)
             return;
         }
     }
+    if (btn != H1_BTN_HOME)
+        ask = 0;
+    else if (!ask)
+        ask_lv = (uint8_t)(lv_pin ? lv_tracks + 1 : 0);
+    if (guide_tap(btn, 1))
+        return;
     if (layview_button(btn))
         return;
     if (lv_pin && btn != H1_BTN_PLAY) {
@@ -2129,6 +2218,8 @@ SMALL void h1_encoder(int enc, int d)
     switch (enc) {
     case H1_ENC_PRESET:
         set_instrument(((st.inst + d) % NINST + NINST) % NINST);
+        if (guide_on())
+            guide_inst();
         break;
     case H1_ENC_ALGO:
         set_algo(st.ip[st.inst].algo + d);
@@ -2144,7 +2235,9 @@ SMALL void h1_encoder(int enc, int d)
         else if (btn_held & (1u << H1_BTN_EDIT)) {    /* EDIT held: the instrument's volume, on any page */
             btn_fired[H1_BTN_EDIT] = 1;
             set_inst_vol(INST_VOL(st.inst) + accel(enc, d));
-        } else if (step_cursor_live())
+        } else if (guide_on())
+            guide_turn(d > 0 ? 1 : -1);
+        else if (step_cursor_live())
             eng_post(EV_STEP_MOVE, iclamp(d, -100, 100) + 128);
         else if (page == PG_HOME)
             set_tempo(st.glo[0] + accel(enc, d));
@@ -2153,6 +2246,8 @@ SMALL void h1_encoder(int enc, int d)
         break;
     default: {
         int i = enc - H1_ENC_K1;
+        if (guide_on() && !guide_knobs())
+            break;
         if (chord_knobs()) {
             const char *t;
             int x, max;
@@ -2847,6 +2942,7 @@ SMALL void ui_frame(uint32_t now_ms)
     }
     slot_took();
     holds();
+    guide_held();
 
     eng_snapshot(&vis);
     chords_beat(vis.beat);
@@ -2919,7 +3015,10 @@ SMALL void ui_frame(uint32_t now_ms)
     g_mode(G_MAX);
     g_dim(1.0f);
     g_origin(0.0f, 0.0f);
-    if (page == PG_HOME) {
+    if (guide_on()) {
+        guide_draw();
+        draw_toast();
+    } else if (page == PG_HOME) {
         /* the art sits back while the name is up, then comes forward */
         f32 dim = name_t < 0.55f ? 0.3f : 0.3f + 0.7f * smooth01((name_t - 0.55f) / 0.4f);
         g_dim(dim);
@@ -2967,6 +3066,8 @@ SMALL void ui_frame(uint32_t now_ms)
 
 SMALL void ui_init(void)
 {
+    guide_close();
+    ask = 0;
     chords_init();
     band_init();
     vis.fresh = 1;
