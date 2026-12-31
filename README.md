@@ -413,8 +413,19 @@ white key (the first is layer 1; the ninth and up show rows 9 to 16) and turn:
 | 3 | PLAYS | ONCE a loop, EVERY so many bars, or REPEAT, over and over. It offers what the take's length leaves room for |
 
 Only what you played is moved; the repeats are made again from it, and ONCE takes them off. Tapping a key to
-mute, twice to solo, and REC with it held to clear work as in the mixer. A step pattern always repeats, so it has no START
-or PLAYS. While a take is recording nothing can be moved.
+mute, twice to solo, and REC with it held to clear work as in the mixer. While a take is recording nothing can be moved.
+
+**Step patterns** have a length each. BARS on the SEQ page is that of the instrument in hand, and the others keep theirs: one bar of
+drums goes on repeating under four bars of bass. In TRACKS its steps are bright and the repeats dim, and the knobs are:
+
+| Knob | Setting | |
+|---|---|---|
+| 1 | START | The bar it comes in on |
+| 2 | LENGTH | How many bars it is: the same as BARS. Made shorter, the steps past the end are silent, and there again when it's longer |
+| 3 | PLAYS | REPEAT, EVERY so many bars, or ONCE in the longest pattern, or in the loop if that is longer |
+
+A pattern holds 64 steps: up to 8 bars of 1/8, 4 of 1/16 or 2 of 1/32. The size of a step is the same for all of them. With LAYERS off there is
+one pattern, and BARS is its length.
 
 **A new track:** with LAYERS on, every take is one. For chords over a step pattern: write the pattern, hold SEQ for LOOP
 (the pattern plays on), pick the instrument, press REC and play. REC again ends the take. The first take over a pattern makes a loop of the

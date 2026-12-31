@@ -230,7 +230,7 @@ int main(void)
     tap(H1_BTN_PLAY); eng_seq_info(&si); CHECK(!si.playing && si.loop_state == LOOP_IDLE, "PLAY stops both");
     start(); go(30); eng_seq_info(&si); CHECK(si.playing && si.loop_state == LOOP_PLAY && absf(si.lat - si.pat) < 0.01f, "and starts both");
     CHECK(eng_step_layers() == 1u && eng_layer_count() == 2, "a layer each");
-    view(); h1_encoder(H1_ENC_SELECT, 1); go(200); CHECK(!strcmp(says(0, H1_ENC_K1), ""), "TRACKS: the pattern's row has no START"); h1_encoder(H1_ENC_SELECT, -1); hold(H1_BTN_PLAY, 800);
+    view(); h1_encoder(H1_ENC_SELECT, 1); go(200); CHECK(!strcmp(says(0, H1_ENC_K1), "BAR 1"), "TRACKS: the pattern's row has a START too (tests/steps.c)"); h1_encoder(H1_ENC_SELECT, -1); hold(H1_BTN_PLAY, 800);
     h1_key(W[0], 0); go(100);
     /* a short loop under a long pattern: a take longer than the loop is where it was in both */
     hold(H1_BTN_REC, 900); go(100); eng_seq_info(&si); CHECK(si.loop_state == LOOP_EMPTY && si.playing, "the loop's layer cleared, the pattern plays on");

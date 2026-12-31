@@ -149,6 +149,17 @@ extern LayPlaces lay_place;
 enum { PLACE_START, PLACE_NUDGE, PLACE_EVERY };   /* eng_post_place: what */
 void lay_zero(int i);
 uint32_t eng_step_layers(void);
+/* A step layer has a length of its own, in bars: it is in lay_len, where a take's ticks are never so few. at and every are
+ * as a take's: the bar it comes in on, and every so many bars, LAY_ONCE once in all of it, 0 over and over. */
+#define STEP_LAY(i) (lay_len[i] && lay_len[i] < 128u)
+enum { STEP_START, STEP_LENGTH, STEP_EVERY };
+int eng_step_len(int i);                         /* its bars, no more than there are steps for */
+int eng_step_most(void);                         /* the most bars there are steps for */
+int eng_step_span(void);                         /* the bars it all goes round in: the longest layer's, or the loop's */
+int eng_step_src(int i, int bar);                /* which of its own bars it plays in that one, -1 none */
+void eng_step_place(int i, int what, int v);     /* main loop */
+void eng_step_bars(int bars);                    /* main loop: BARS turned, for the instrument in hand's */
+void eng_step_sync(uint32_t lays);               /* main loop: BARS is the one in hand's; layers from before this get a length */
 int eng_step_own(int i);
 void eng_post_place(int lay, int what, int v);
 int eng_loop_moving(void);

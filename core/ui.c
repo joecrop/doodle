@@ -844,10 +844,10 @@ SMALL static void mix_text(int pan, char *b)     /* "L 40", "C", "R 100" */
 /* TRACKS: START, the bar a layer's take is at; NUDGE, sixteenths off it; PLAYS, how often it comes round: once a loop,
  * every so many bars (the loop halved, and again, while the take fits), or over and over */
 static int trk_bars(void) { return imax(1, (int)(seq.lbars + 0.5f)); }
-static int trk_len(int k) { return imax(1, imin(trk_bars(), (lay_len[k] + seq_bar_ticks() / 2) / seq_bar_ticks())); }
+static int trk_len(int k) { return lv_steps >> k & 1u ? eng_step_len(k) : imax(1, imin(trk_bars(), (lay_len[k] + seq_bar_ticks() / 2) / seq_bar_ticks())); }
 SMALL static int trk_every(int k, int i, int *n)  /* the i-th of its PLAYS (n: how many there are), and with i < 0 which it is on */
 {
-    int l = trk_bars(), len = trk_len(k), e = lay_place.l[k].every, c = 0, at = 0, b;
+    int l = lv_steps >> k & 1u ? eng_step_span() : trk_bars(), len = trk_len(k), e = lay_place.l[k].every, c = 0, at = 0, b;
     if (e == 0 && len >= l)
         e = (int)LAY_ONCE;
     for (b = l; b > len; b = b & 1 ? 0 : b / 2) {
@@ -868,15 +868,15 @@ SMALL static int trk_every(int k, int i, int *n)  /* the i-th of its PLAYS (n: h
     *n = imax(1, c);
     return i < 0 ? at : (int)LAY_ONCE;
 }
-SMALL static int trk_can(void)                   /* the layer held is a take in the loop */
+static int trk_can(void)                         /* a layer is held */
 {
     int k = mix_lay();
-    return k >= 0 && st.layer[k].part && !(lv_steps >> k & 1u);
+    return k >= 0 && st.layer[k].part;
 }
 SMALL static APART const char *trk_knob(int i, int *v, int *max, const char **t)
 {
     static char b[12];
-    int k = mix_lay(), n = 1, e;
+    int k = mix_lay(), n = 1, e, step = k >= 0 && (lv_steps >> k & 1u);
     if (!trk_can() || (i > 2 && !eng_moves(k + 1)))
         return "";
     if (i > 2) {
@@ -888,8 +888,17 @@ SMALL static APART const char *trk_knob(int i, int *v, int *max, const char **t)
     *t = b;
     if (!i) {
         *v = lay_place.l[k].at;
-        *max = trk_bars() - 1;
+        *max = (step ? eng_step_span() : trk_bars()) - 1;
+        *v = imin(*v, *max);
         put_i(put_s(b, "BAR "), *v + 1);
+    } else if (i == 1 && step) {
+        e = trk_len(k);
+        for (*v = 0; 2 << *v <= e; ++*v)
+            ;
+        for (*max = 0; 2 << *max <= eng_step_most(); ++*max)
+            ;
+        put_s(put_i(b, e), e == 1 ? " BAR" : " BARS");
+        return "LENGTH";
     } else if (i == 1) {
         *v = lay_place.l[k].nudge + NUDGE_MAX;
         *max = 2 * NUDGE_MAX;
@@ -898,9 +907,9 @@ SMALL static APART const char *trk_knob(int i, int *v, int *max, const char **t)
         *v = trk_every(k, -1, &n);
         *max = n - 1;
         e = trk_every(k, *v, &n);
-        if (e == (int)LAY_ONCE)
+        if (e == (int)LAY_ONCE && !(step && n == 1))
             put_s(b, "ONCE");
-        else if (!e)
+        else if (!e || (step && n == 1))
             put_s(b, "REPEAT");
         else
             put_i(put_s(b, "EVERY "), e);
@@ -912,10 +921,6 @@ SMALL static APART void trk_turn(int i, int v)
 {
     int k = mix_lay(), was, max, d = 0;
     const char *t;
-    if (lv_tracks != LV_MOVES && k >= 0 && (lv_steps >> k & 1u)) {
-        toast("HOLD SEQ FOR STEPS", 0, 0, 0, -1);
-        return;
-    }
     if ((lv_tracks != LV_MOVES && !trk_can()) || !mix_knob(i, &was, &max, &t)[0])
         return;
     if (seq.loop_state == LOOP_REC || seq.loop_state == LOOP_DUB) {
@@ -932,7 +937,10 @@ SMALL static APART void trk_turn(int i, int v)
         return;
     }
     d = i == 2 ? trk_every(k, v, &max) : v - was + 128;
-    eng_post_place(k + 1, i, d);
+    if (lv_steps >> k & 1u)
+        eng_step_place(k, i, i == 2 ? d : i ? 1 << v : v);
+    else
+        eng_post_place(k + 1, i, d);
     mark_dirty();
 }
 
@@ -1134,6 +1142,8 @@ static int trk_here(int i, f32 bar, f32 l)       /* the layer plays in that bar 
     f32 len = (f32)trk_len(i), at = (f32)lay_place.l[i].at + (f32)lay_place.l[i].nudge * 24.0f / (f32)seq_bar_ticks(), d;
     int e = lay_place.l[i].every;
     f32 per = e == (int)LAY_ONCE || (f32)e > l ? l : e ? (f32)e : len;
+    if (lv_steps >> i & 1u)
+        return 1;
     d = bar + 0.01f - at;
     return d - (f32)ifloor(d / per) * per < len;
 }
@@ -1215,15 +1225,18 @@ SMALL static APART void trk_row(int i, f32 y, f32 px, f32 view, f32 a)
     f32 l = maxf(1.0f, seq.lbars), len, per, at, r;
     int k, rec = st.layer[i].open;
     if (lv_steps >> i & 1u) {
-        int n = seq.nsteps, j, b;
-        f32 w = px * seq.pbars / (f32)n;
-        for (j = 0; j < n; j++)
-            for (b = 0; b < NSNOTE && st.steps[j][b]; b++)
-                if (st.step_lay[j][b] == i + 1) {
-                    for (r = 0.0f; r < view - 0.01f; r += seq.pbars)
-                        g_rect(TRK_X + px * r + w * (f32)j + 1.0f, y + 2.0f, maxf(1.0f, minf(w - 1.0f, 6.0f)), 8.0f, r > 0.0f ? 0.5f * a : a);
-                    break;
-                }
+        int n = seq.per_bar, j, b, s, own;
+        f32 w = px / (f32)n;
+        for (k = 0; k < (int)(view + 0.5f); k++) {
+            s = eng_step_src(i, k);
+            own = (k + 128 * eng_step_span() - lay_place.l[i].at) % eng_step_span() < eng_step_len(i);      /* (else it is a repeat) */
+            for (j = s * n; s >= 0 && j < imin(s * n + n, NSTEP); j++)
+                for (b = 0; b < NSNOTE && st.steps[j][b]; b++)
+                    if (st.step_lay[j][b] == i + 1) {
+                        g_rect(TRK_X + px * (f32)k + w * (f32)(j - s * n) + 1.0f, y + 2.0f, maxf(1.0f, minf(w - 1.0f, 6.0f)), 8.0f, own ? a : 0.5f * a);
+                        break;
+                    }
+        }
         return;
     }
     if (rec) {                                   /* the take being made, as far as it has got */
@@ -1321,13 +1334,9 @@ SMALL static APART void draw_tracks(void)
         g_text(6.0f, 171.0f, "LAYER", 9.0f, 1.3f, 0.6f, 0);
         g_text(16.0f + g_text_w("LAYER", 9.0f), 171.0f, b, 9.0f, 1.5f, 1.0f, 0);
         if (on) {
-            i = lv_steps >> k & 1u ? (int)(seq.pbars + 0.5f) : trk_len(k);
+            i = trk_len(k);
             put_s(put_i(b, i), i == 1 ? " BAR" : " BARS");
             g_text(234.0f, 171.0f, b, 9.0f, 1.3f, 0.6f, 2);
-        }
-        if (on && (lv_steps >> k & 1u)) {
-            g_text(120.0f, 190.0f, "A STEP PATTERN", 10.0f, 1.5f, 0.9f, 1);
-            g_text(120.0f, 206.0f, "HOLD SEQ TO EDIT IT", 9.0f, 1.4f, 0.6f, 1);
         }
         n = on && eng_moves(k + 1);
         for (i = 0; i < 3 + n; i++) {
@@ -2265,6 +2274,8 @@ SMALL static APART void set_param(int i, int v)
     if (page == PG_MIDI && i == OPT_CHAN)
         eng_mout3(0xB0u, 123u, 0u);              /* (what was sent on the old channel is let go there) */
     *q = (uint8_t)v;
+    if (page == PG_SEQ && i == 1 && st.seq[0] == SEQ_STEP && st.seq[6])
+        eng_step_bars(1 << imin(v, 6));          /* (the one in hand's: the others keep their length) */
     if (page == PG_KEYS && i == 3 && v != 1)
         eng_post(EV_UNLATCH, 0);
     if (page == PG_MIDI || page == PG_SETUP || page == PG_PLAY) {
@@ -3021,6 +3032,8 @@ SMALL void ui_frame(uint32_t now_ms)
     chords_beat(vis.beat);
     i = seq.loop_state;
     eng_seq_info(&seq);
+    lv_steps = eng_step_layers();
+    eng_step_sync(lv_steps);
     if ((i == LOOP_REC || i == LOOP_DUB) && seq.loop_state == LOOP_PLAY && chords_live())
         chords_taken();                          /* (a progression recorded: the loop has it from here) */
     if (seq.write != seq_write_was) {
@@ -3115,7 +3128,6 @@ SMALL void ui_frame(uint32_t now_ms)
         draw_toast();
     }
     if (layview_on()) {
-        lv_steps = eng_step_layers();
         if (lv_tracks) {
             if (lv_tracks == LV_MOVES)
                 draw_moves();

@@ -150,6 +150,10 @@ ASAN_OPTIONS=detect_leaks=0 build/h1prog
 "${CC:-cc}" -std=c99 -O1 -g -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all -w \
     core/*.c tests/voices.c -o build/h1voices -lm -lpthread
 ASAN_OPTIONS=detect_leaks=0 build/h1voices
+# each step layer's own length: BARS is the one in hand's, and TRACKS has START, LENGTH and PLAYS
+"${CC:-cc}" -std=c99 -O1 -g -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all -w \
+    core/*.c tests/steps.c -o build/h1steps -lm
+ASAN_OPTIONS=detect_leaks=0 build/h1steps
 # the guide on the screen: HOME twice, what the buttons do in it, and that every line fits; its words as packed as they are written
 python3 tools/guide.py > /dev/null && git diff --exit-code --stat -- core/guide_data.h
 "${CC:-cc}" -std=c99 -O1 -g -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all -w \
