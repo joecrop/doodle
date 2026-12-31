@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.13.0
+
+Identity `FM-1_483001300`. It installs over 0.12.0, 0.11.0, 0.10.0, 0.9.1, 0.9.0 and 0.8.0.
+
+**Long notes in step patterns.** Keep a key down and tap EDIT while writing steps: each tap makes the note a step longer, so quarters and
+eighths go in one pattern. Played in as the pattern runs, a note is as long as you held it, to the nearest step. Patterns already saved
+sound as they did. If you go back to 0.12.0 or older, long notes are a step each there and may lose their track's settings.
+
+**1/4 on the SEQ page:** for GRID in STEP, and for SNAP in LOOP.
+
 ## 0.12.0
 
 Identity `FM-1_483001200`. It installs over 0.11.0, 0.10.0, 0.9.1, 0.9.0 and 0.8.0.

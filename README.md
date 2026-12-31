@@ -296,6 +296,14 @@ with EDIT held it is no longer where the volume of everything was left, so that 
 until you turn MASTER, without EDIT, back through it. Until then the ring shows the volume that is
 held, and a small dot outside the ring shows where the knob is.
 
+**Long notes in steps.** While writing (REC on, stopped), keep the key or chord down and tap EDIT: each tap makes it a step longer
+(`2 STEPS`), and the cursor goes past all of it when you let go. A quarter among eighths, with GRID at 1/8, is one tap. EDIT with no key
+down is still a rest. Played in while the pattern runs, a note is as long as you held it, to the nearest step. A long one is a line along the bottom of the
+screen, and it rings on under the notes after it. Past 8 steps the lengths are 10, 12, 16, 24, 32, 48 and 64, and none is longer than the pattern.
+
+**GRID and SNAP** on the SEQ page (KNOB 4) are 1/4 too: in STEP four steps to a bar of 4/4, in LOOP what you play goes to the nearest beat.
+A bar of 7/8 has no whole number of quarters, so there it is 1/8.
+
 On the SEQ page or while writing steps (or always, with LEDS on the SETUP page set to SEQ), the sixteen white keys light as the pattern, left to right: lit where
 there are notes, with the playing step flipped. Up to sixteen steps each key is a step, up to
 thirty-two each key is two. A step holds up to eight notes. With LEDS set to SCALE, the keys in the
@@ -424,7 +432,7 @@ drums goes on repeating under four bars of bass. In TRACKS its steps are bright 
 | 2 | LENGTH | How many bars it is: the same as BARS. Made shorter, the steps past the end are silent, and there again when it's longer |
 | 3 | PLAYS | REPEAT, EVERY so many bars, or ONCE in the longest pattern, or in the loop if that is longer |
 
-A pattern holds 64 steps: up to 8 bars of 1/8, 4 of 1/16 or 2 of 1/32. The size of a step is the same for all of them. With LAYERS off there is
+A pattern holds 64 steps: up to 8 bars of 1/4 or 1/8, 4 of 1/16 or 2 of 1/32. The size of a step is the same for all of them. With LAYERS off there is
 one pattern, and BARS is its length.
 
 **A new track:** with LAYERS on, every take is one. For chords over a step pattern: write the pattern, hold SEQ for LOOP
