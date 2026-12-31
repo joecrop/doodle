@@ -12,7 +12,8 @@ PLAYS for step patterns: over and over, every so many bars, or once. Patterns al
 
 **Less crackle with many layers.** Saving the loop while it plays never holds up the sound now: each piece is written only when it is done
 before the next bit of sound is due. If h1 is too busy for that, the save waits until it isn't, or until you stop. The instruments
-do the same with less work, KOI, KNOT, INK and BONK most of all.
+do the same with less work, KOI, KNOT, INK and BONK most of all. When there is no room for a new note, the one that gives
+way is the quietest that rings on, and it fades instead of jumping to the new note. A drum struck again on its track replaces its last hit.
 
 ## 0.11.0
 

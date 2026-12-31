@@ -173,6 +173,24 @@ int main(void)
     h1_init(44100); go(100); st.glo[0] = 240; st.seq[4] = 1; hold(H1_BTN_SEQ, 700); st.seq[6] = 0; bars(0);
     tap(H1_BTN_REC); at(0); key(7); tap(H1_BTN_REC); bars(1); eng_seq_info(&si);
     CHECK(si.nsteps == 32 && si.pbars == 2.0f, "LAYERS off: BARS is the pattern's");
+    /* one gives way for another: it fades where it is, and a drum struck again on its track is one drum */
+    { int k, n = 0, q = 0, most = 0; uint8_t on[NVOICE], nt[NVOICE];
+      h1_init(44100); go(100); st.glo[0] = 240; st.seq[4] = 1; hold(H1_BTN_SEQ, 700); st.seq[6] = 1; inst(4); bars(0);
+      tap(H1_BTN_REC); for (k = 0; k < 16; k += 2) { at(k); key(7); } tap(H1_BTN_REC);
+      for (k = 0; k < 40; k++) { go(500); for (n = i = 0; i < NVOICE; i++) n += voices[i].stage != 0; if (!n) break; }    /* (those of writing them) */
+      h1_button(H1_BTN_PLAY, 1); h1_button(H1_BTN_PLAY, 0);
+      for (k = 0; k < 400; k++) { go(5); for (n = i = 0; i < NVOICE; i++) n += voices[i].stage && !voices[i].quick; if (n > most) most = n; }
+      CHECK(most == 1, "a drum again and again: one at a time");
+      quiet(); go(3000); inst(1);
+      for (k = 0; k < 8; k++) h1_key(k * 2, 1);
+      go(300);
+      for (n = i = 0; i < NVOICE; i++) { n += voices[i].stage && voices[i].gate; on[i] = voices[i].gate; nt[i] = voices[i].note; }
+      CHECK(n == 8, "eight of KOI held");
+      h1_key(17, 1); go(4);
+      for (n = i = 0; i < NVOICE; i++) { n += on[i] && voices[i].gate && voices[i].note != nt[i]; q += on[i] && !voices[i].gate; }
+      CHECK(!n && q == 1, "a ninth: one fades where it was, none jumps to the new note");
+      go(60); for (n = i = 0; i < NVOICE; i++) n += voices[i].stage != 0;
+      CHECK(n == 8, "and is gone"); }
     printf("steps: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

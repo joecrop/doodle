@@ -462,13 +462,25 @@ static SMALL void shed(void)
     }
 }
 
+static void fade_out(Voice *v)
+{
+    v->gate = 0;
+    v->stage = 4;
+    v->quick = 1;
+}
+static f32 loudness(const Voice *v)              /* about: a drum dies away by itself, whatever its envelope says */
+{
+    return v->env * v->vamp / (insts[PART_INST(v->part)] == &inst_bonk ? 1.0f + 8.0f * v->age : 1.0f);
+}
+
 static void voice_on_part(int note, int part, int seq, int lay, int vel)
 {
     int from = 0, flay = 0;
     Voice *v = 0;
     const Blk *b;
     f32 was;
-    int i, j, g, inst = PART_INST(part), skip = 0;
+    int i, j, drum, inst = PART_INST(part), skip = 0;
+    Voice *to = 0;
     if (note < 0 || note > 127)
         return;
     if (inst == I_BAND) {                        /* (a chord of BAND's: played on its KEYS, as that instrument stands) */
@@ -478,25 +490,32 @@ static void voice_on_part(int note, int part, int seq, int lay, int vel)
         part = PART(inst, st.ip[inst].algo);
         lay = 0;
     }
+    drum = lay && seq && seq != SEQ_BAND && insts[inst] == &inst_bonk;
     for (i = 0; i < NVOICE && !v; i++)           /* (a piano's key strikes the string that still rings) */
-        if (voices[i].stage && (voices[i].gate || (PIANO(inst) && voices[i].lay == lay)) && voices[i].note == note && voices[i].part == part && voices[i].from == from
-            && (!from || !voices[i].gate || !voices[i].seq == !seq))     /* (a loop's chord and one played have each their own: one ends, the other stays) */
-            v = &voices[i];
-    for (i = 0, g = spent(0) + eng_cost(part) <= COST * vcap; i < NVOICE && !v && g; i++)      /* (more than that: one is taken over) */
-        if (!voices[i].stage)
-            v = &voices[i];
-    for (i = 0; i < NVOICE && !v; i++)           /* (one on its way out anyway) */
-        if (voices[i].stage && voices[i].quick)
-            v = &voices[i];
-    if (!v)
+        if (voices[i].stage && (voices[i].gate || drum || (PIANO(inst) && voices[i].lay == lay)) && voices[i].note == note && voices[i].part == part && voices[i].from == from
+            && (!from || !voices[i].gate || !voices[i].seq == !seq)) {   /* (a loop's chord and one played have each their own: one ends, the other stays) */
+            if (!drum)
+                v = &voices[i];
+            else if (voices[i].lay == lay && voices[i].seq)
+                fade_out(&voices[i]);            /* (a drum struck again on its track: the last hit's ring gives way) */
+        }
+    if (!v) {                                    /* somewhere to go: a voice that is free, or the quietest of those on their way out */
+        for (i = 0; i < NVOICE; i++)
+            if (!voices[i].stage || (voices[i].quick && (!to || (to->stage && voices[i].env < to->env))))
+                if (!to || to->stage)
+                    to = &voices[i];
+        if (spent(0) + eng_cost(part) <= COST * vcap)
+            v = to;
+    }
+    if (!v)                                      /* (more than may be spent: one gives way) */
         v = share_voice(seq == SEQ_BAND ? BAND : from ? CHORD : SOLO, note, part, lay, &skip);
     if (skip)
         return;
-    if (!v) {                                    /* (what was let go of first, the oldest) */
-        uint32_t best = 0xFFFFFFFFu;
+    if (!v) {                                    /* (of what was let go of, the quietest) */
+        f32 low = 1e9f;
         for (i = 0; i < NVOICE; i++)
-            if (voices[i].stage && !voices[i].gate && voices[i].stamp < best) {
-                best = voices[i].stamp;
+            if (voices[i].stage && !voices[i].gate && !voices[i].quick && loudness(&voices[i]) < low) {
+                low = loudness(&voices[i]);
                 v = &voices[i];
             }
     }
@@ -519,6 +538,12 @@ static void voice_on_part(int note, int part, int seq, int lay, int vel)
                     v = &voices[i];
                 }
         }
+    }
+    /* The one that gives way fades in a few ms where it is, and the note starts in the place found for it: nothing jumps.
+     * (One that is hardly there is taken over as it is, below: two at once cost twice.) */
+    if (to && v != to && v->stage && loudness(v) > 0.2f) {
+        fade_out(v);
+        v = to;
     }
     /* Taken over while it still sounds: what it was last putting out is kept, and the new note starts from
      * there and lets go of the difference over a millisecond or two (the mix, in block()). Without that a
@@ -3863,8 +3888,8 @@ static void voice_block(int i, const VJob *j)
         v->env += (j->sus - v->env) * j->kd;
         break;
     default:
-        v->env -= v->env * (v->quick ? maxf(j->kr, 0.3f) : j->kr) + 0.00002f;
-        if (v->env <= 0.0003f)
+        v->env -= v->env * (v->quick ? maxf(j->kr, 0.45f) : j->kr) + 0.00002f;
+        if (v->env <= (v->quick ? 0.005f : 0.0003f))
             v->env = 0.0f;
         break;
     }
