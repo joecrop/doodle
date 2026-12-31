@@ -2,6 +2,7 @@
  * Built and run by tests/run_tests.sh. */
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
 #include "../core/internal.h"
 #include "../core/h1.h"
 
@@ -54,6 +55,13 @@ static void hold_lay(int l, int on)              /* PLAY and a layer's key: the 
     else { h1_key(WK[l - 1], 0); go(30); h1_button(H1_BTN_PLAY, 0); go(60); }
 }
 
+static const char *name_of(int enc)
+{
+    const char *nm = "", *tx = "";
+    int lo, hi;
+    h1_control(enc, &lo, &hi, &nm, &tx);
+    return nm;
+}
 static const char *says(int enc)                 /* what a knob shows now */
 {
     const char *nm = "", *tx = "";
@@ -161,7 +169,7 @@ int main(void)
         CHECK(mv_now[0][MV_VOL] == 81, "and stands right from the first beat");
     }
 
-    /* ---- the MOVES screen: a tap shows a layer, KNOB 1 picks, EDIT twice clears */
+    /* ---- the MOVES screen: a tap shows a layer; its key held, KNOB 1 picks, EDIT twice clears */
     {
         int notes = eng_loop_used(), m1 = eng_moves(1), m2 = eng_moves(2), q, mute = st.layer[1].rsv[1], c0, cv;
         c0 = steps(1, 0, &lo, &hi, &a, &b); cv = steps(1, MV_VOL, &lo, &hi, &a, &b);
@@ -169,6 +177,7 @@ int main(void)
         CHECK(m1 == (1 | 1 << MV_VOL) && m2 == 3, "one with a knob and a fade, one with two knobs");
         h1_key(WK[1], 1); go(60); h1_key(WK[1], 0); go(60);
         CHECK(st.layer[1].rsv[1] == mute, "a tap there does not mute");
+        h1_key(WK[1], 1); go(60);
         h1_encoder(H1_ENC_K1, 1); go(30); CHECK(!strcmp(says(H1_ENC_K1), insts[PART_INST(st.layer[1].part)]->knob[1]), "KNOB 1: its next one that moves");
         h1_encoder(H1_ENC_K1, 1); go(30); CHECK(!strcmp(says(H1_ENC_K1), "ALL"), "and after the last, ALL");
         h1_encoder(H1_ENC_K1, 1); go(30); CHECK(!strcmp(says(H1_ENC_K1), "ALL"), "no further");
@@ -179,17 +188,51 @@ int main(void)
         tap(H1_BTN_EDIT); go(50);
         CHECK(eng_moves(2) == 1 && !mv_now[1][1] && eng_moves(1) == m1, "EDIT again: that one's gone, and no other");
         CHECK(!strcmp(says(H1_ENC_K1), insts[PART_INST(st.layer[1].part)]->knob[0]), "what is left is picked");
-        h1_key(WK[0], 1); go(60); h1_key(WK[0], 0); go(60);
+        h1_key(WK[1], 0); go(30); h1_key(WK[0], 1); go(60);
         h1_encoder(H1_ENC_K1, 1); go(30); CHECK(!strcmp(says(H1_ENC_K1), "VOLUME"), "the first layer's fade");
         q = eng_loop_used(); i = (100 - st.layer[0].rsv[0]);
         tap(H1_BTN_EDIT); tap(H1_BTN_EDIT); go(50);
         CHECK(eng_moves(1) == 1 && eng_loop_used() == q - cv && steps(1, 0, &lo, &hi, &a, &b) == c0, "cleared, the knob's stays");
         CHECK(100 - st.layer[0].rsv[0] == (i * 80 + 50) / 100 && !mv_now[0][MV_VOL], "its level is the one the fade began at, not full");
-        tap(H1_BTN_REC); go(50); eng_seq_info(&si); n = si.loop_state;
+        h1_key(WK[0], 0); go(30); tap(H1_BTN_REC); go(50); eng_seq_info(&si); n = si.loop_state;
         tap(H1_BTN_EDIT); tap(H1_BTN_EDIT); go(50); CHECK(n == LOOP_DUB && eng_moves(1) == 1, "not while a take records");
-        tap(H1_BTN_REC); go(50); q = eng_loop_used();
+        tap(H1_BTN_REC); go(50); q = eng_loop_used(); h1_key(WK[0], 1); go(60);
         h1_encoder(H1_ENC_K4, -1); go(50); CHECK(MOVES_OFF(0), "KNOB 4: MOVES off here too"); h1_encoder(H1_ENC_K4, 1); go(50); CHECK(!MOVES_OFF(0), "and on");
         CHECK(!songp.on && eng_layer_count() == 2 && notes > q, "EDIT did not touch SONG, nor any layer");
+        h1_key(WK[0], 0); go(60);
+
+        /* no key held: the four knobs are the layer's own sound */
+        {
+            uint8_t live[4], other[4], *own = st.layer[0].knob;
+            int nl, was, f0, l0;
+            memcpy(live, KNOBS_NOW(st.inst), 4); memcpy(other, st.layer[1].knob, 4);
+            CHECK(!strcmp(name_of(H1_ENC_K1 + 3), insts[PART_INST(st.layer[0].part)]->knob[3]), "no key: the knobs have the instrument's names");
+            was = own[3]; h1_loop_dirty();
+            h1_control_set(H1_ENC_K1 + 3, 90); go(200);
+            CHECK(own[3] == 90 && was != 90 && !strcmp(says(H1_ENC_K1 + 3), "90"), "a still one is set");
+            CHECK(!memcmp(live, KNOBS_NOW(st.inst), 4) && !memcmp(other, st.layer[1].knob, 4), "what is in hand and the other layers stay as they are");
+            CHECK(eng_moves(1) == 1, "and it is no movement");
+            tap(H1_BTN_EDIT); tap(H1_BTN_EDIT); go(50); CHECK(eng_moves(1) == 1, "EDIT is on the one last turned: nothing there to clear");
+            nl = steps(1, 0, &lo, &hi, &f0, &l0); i = lo; n = hi;
+            was = atoi(says(H1_ENC_K1));
+            h1_control_set(H1_ENC_K1, was + 10); go(60);
+            CHECK(steps(1, 0, &lo, &hi, &a, &b) == nl && lo == i + 10 && hi == n + 10 && a == f0 && b == l0, "one that moves goes up whole, in its shape");
+            h1_encoder(H1_ENC_K1, 1); h1_encoder(H1_ENC_K1, 1); go(60); steps(1, 0, &lo, &hi, &a, &b);
+            CHECK(hi - lo == n - i && lo >= i + 12, "two clicks at once are two");
+            h1_control_set(H1_ENC_K1, 100); go(60); steps(1, 0, &lo, &hi, &a, &b);
+            CHECK(hi == 100 && lo == 100 - (n - i), "as far as its highest goes");
+            h1_control_set(H1_ENC_K1, 0); go(60); steps(1, 0, &lo, &hi, &a, &b);
+            CHECK(lo == 0 && hi == n - i, "and its lowest");
+            CHECK(h1_loop_dirty(), "and it is saved");
+            to(0.5f); CHECK(mv_now[0][0] - 1 <= hi, "heard as it is now");
+            CHECK(eng_layer_count() == 2 && steps(2, 0, &lo, &hi, &a, &b) > 0 && !songp.on, "no layer more, and the other's movement as it was");
+            tap(H1_BTN_REC); go(50); h1_control_set(H1_ENC_K1 + 3, 20); h1_control_set(H1_ENC_K1, 60); go(50);
+            CHECK(own[3] == 90 && steps(1, 0, &lo, &hi, &a, &b) == nl && lo == 0, "not while a take records");
+            tap(H1_BTN_REC); go(50);
+            h1_encoder(H1_ENC_K1, 1); go(30); tap(H1_BTN_EDIT); CHECK(eng_moves(1) == 1, "EDIT asks"); tap(H1_BTN_EDIT); go(50);
+            CHECK(!eng_moves(1), "and clears the one last turned");
+            h1_control_set(H1_ENC_K1, 33); go(30); CHECK(own[0] == 33, "a still one now");
+        }
         h1_encoder(H1_ENC_SELECT, -1); go(30); h1_encoder(H1_ENC_SELECT, -1); go(30); h1_button(H1_BTN_PLAY, 0); go(60);
     }
 

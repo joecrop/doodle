@@ -231,6 +231,8 @@ began. `mv_take` puts them in as `EV_TURN` comes, `mv_close` settles them as the
 `mv_now`, which `lay_set` and `lay_gain` read. A lane with a step outside its layer's own length is the whole loop's (`mv_whole`):
 `lay_edit` moves it with the layer but does not repeat it. A layer's MOVES switch is a bit of `lay_place.rsv`.
 `eng_moves_clear` (the MOVES screen, `draw_moves`) takes whole lanes out in the audio code, not while a take records; a fade's first value goes back into the layer's level.
+With no key held that screen's knobs are the layer's own (`mvs_turn`): `Layer.knob` for a still one, and for one that moves `eng_moves_shift`, which adds the same to
+every step of it, in the audio code, no further than its highest or lowest allows.
 
 With LAYERS on the step pattern and the loop run together: `block` runs `loop_tick`, then `step_tick`, which makes up what little
 the pattern has strayed from the loop in its bar (`step_stray`), and leaves the clicks and SONG to the loop. The pattern's voices are

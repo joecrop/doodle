@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+**Change a track's sound after recording it.** On the MOVES screen (hold PLAY, SELECT to the right twice) KNOBS 1 to 4 are now the recorded
+layer's own sound knobs. A knob with recorded movement goes up or down whole and keeps its shape. What you play live and the other layers
+stay as they are. Picking and clearing movements is still there, with the layer's key held.
+
 ## 0.11.0
 
 Identity `FM-1_483001100`. It installs over 0.10.0, 0.9.1, 0.9.0 and 0.8.0.

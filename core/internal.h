@@ -160,6 +160,7 @@ int eng_loop_moving(void);
 extern uint8_t mv_now[NLAYER][NMV];              /* where each stands, 0..100 and 1 up; 0: no movement, as the layer is set */
 void eng_post_turn(int lay, int lane, int v, int was);
 void eng_moves_clear(int lay, int lanes);        /* those lanes' movement goes (a bit each); its volume stays where it began */
+void eng_moves_shift(int lay, int lane, int d);  /* a sound knob's whole movement up or down, as far as there is room */
 int eng_moves(int lay);                          /* main loop: its lanes with movement, a bit each */
 int eng_move_next(int i, int lay, int lane, int *tick, int *v, int *fresh);   /* its next step from event i on: the event after it, 0 none */
 int eng_move_hand(int *lay, int *lane);          /* a take has movement in it: the last knob turned */
@@ -510,6 +511,7 @@ int band_playing(int deck);                      /* 0 the drums' record, 1 the b
 f32 band_trim(int inst);
 int band_fresh(void);                            /* it has only just started, on no bar yet */
 int band_root(void);                             /* the pitch class its bass takes for the root, or -1 */
+int band_inst(int knob);                         /* the instrument KEYS has at 0..100 */
 int band_keys(int lay);                          /* the instrument its chords are played on: KEYS, or its layer's */
 int sound_inst(void);                            /* whose ENV, LFO and FX the pages turn: the instrument in hand, or BAND's KEYS */
 extern int page_own;                             /* (but BAND's own, while a state is read) */

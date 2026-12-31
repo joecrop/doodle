@@ -2130,6 +2130,23 @@ static APART void mv_close(void)
     loop_gen++;
 }
 /* a layer's movement in these lanes, gone */
+/* and all of one up or down by d, as far as its highest or its lowest goes: its shape stays */
+static APART void mv_shift(int lay, int lane, int d)
+{
+    int i;
+    if (lay < 1 || lay > NLAYER || loop_state == LOOP_REC || loop_state == LOOP_DUB)
+        return;
+    for (i = 0; i < nlev; i++)
+        if (mv_is(&lev[i], lay, lane))
+            d = iclamp(d, -(int)lev[i].vel, 100 - (int)lev[i].vel);
+    if (!d)
+        return;
+    for (i = 0; i < nlev; i++)
+        if (mv_is(&lev[i], lay, lane))
+            lev[i].vel = (uint8_t)(lev[i].vel + d);
+    st.layer[lay - 1].knob[lane & 3] = (uint8_t)iclamp(st.layer[lay - 1].knob[lane & 3] + d, 0, 100);
+    loop_gen++;
+}
 static APART void mv_clear(int lay, int lanes)
 {
     int i, vol = 0;
@@ -2152,6 +2169,10 @@ static APART void mv_clear(int lay, int lanes)
     }
 }
 void eng_moves_clear(int lay, int lanes) { post((uint32_t)EV_MOVES << 8 | (uint32_t)lay | (uint32_t)lanes << 16); }
+void eng_moves_shift(int lay, int lane, int d)
+{
+    post((uint32_t)EV_MOVES << 8 | (uint32_t)lay | (uint32_t)lane << 16 | (uint32_t)(iclamp(d, -100, 100) + 128) << 24);
+}
 void eng_post_turn(int lay, int lane, int v, int was)
 {
     post((uint32_t)EV_TURN << 8 | (uint32_t)(lane | lay << 3) | (uint32_t)iclamp(v, 0, 100) << 16 | (uint32_t)iclamp(was, 0, 100) << 24);
@@ -3145,7 +3166,9 @@ static APART void handle(uint32_t e)
         mv_take(a >> 3, a & 7, (int)(e >> 16 & 127u), (int)(e >> 24 & 127u));
         break;
     case EV_MOVES:
-        if (a)
+        if (a && e >> 24)
+            mv_shift(a, (int)(e >> 16 & 3u), (int)(e >> 24) - 128);
+        else if (a)
             mv_clear(a, (int)(e >> 16 & 31u));
         mv_chase();
         break;

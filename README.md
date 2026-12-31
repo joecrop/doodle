@@ -8,12 +8,12 @@ without either fork's changes.
 ## What this fork adds
 
 <p>
-<img src="docs/img/mixer.png" width="200" alt="The mixer: a fader for each layer, LIVE at the right, and the four knobs of the layer held"> <img src="docs/img/tracks.png" width="200" alt="TRACKS: a row for each layer along the loop, a take solid and its repeats in outline"> <img src="docs/img/moves.png" width="200" alt="MOVES: a layer's four knobs and its volume, each a line along the loop"> <img src="docs/img/masterfx.png" width="200" alt="MASTER FX: REVERB, SIZE, DAMP and FILTER"> <img src="docs/img/chords.png" width="200" alt="CHORDS: a chord as four strands of a river running down to a beach"> <img src="docs/img/mochi.png" width="200" alt="MOCHI: a cat playing a keyboard">
+<img src="docs/img/mixer.png" width="200" alt="The mixer: a fader for each layer, LIVE at the right, and the four knobs of the layer held"> <img src="docs/img/tracks.png" width="200" alt="TRACKS: a row for each layer along the loop, a take solid and its repeats in outline"> <img src="docs/img/moves.png" width="200" alt="MOVES: a layer's four knobs and its volume along the loop, and the knobs that set its sound"> <img src="docs/img/masterfx.png" width="200" alt="MASTER FX: REVERB, SIZE, DAMP and FILTER"> <img src="docs/img/chords.png" width="200" alt="CHORDS: a chord as four strands of a river running down to a beach"> <img src="docs/img/mochi.png" width="200" alt="MOCHI: a cat playing a keyboard">
 </p>
 
 - **A mixer:** hold PLAY, and every recorded layer has its own volume, pan, reverb and echo. Hold a layer's white key and turn the four knobs; tap it to mute, tap it twice to solo. LIVE is what you're playing, and turning it down leaves your recordings alone
 - **TRACKS:** see where each recording sits in the loop, move it, nudge it, or have it repeat. A take stays where you played it, and a step pattern plays along with the loop. See [Tracks](#tracks)
-- **Recorded knobs:** turn a sound knob while you record and it plays back with the layer; fade a layer's volume the same way. The MOVES screen shows every line of a layer, and clears them. See [Moves](#moves)
+- **Recorded knobs:** turn a sound knob while you record and it plays back with the layer; fade a layer's volume the same way. The MOVES screen shows every line of a layer, clears them, and has the knobs that change the layer's sound after it is recorded. See [Moves](#moves)
 - **MASTER FX:** press FX twice for a reverb over the whole mix, the size and damping of its room, and a filter over everything. See [MASTER FX](#master-fx)
 - **Chords:** hold ARP and each white key plays a whole chord, with 20 sets of chords to choose from, the black keys to alter them, and seventeen progressions that play by themselves, voiced as a hand would. See [Chords](#chords)
 - **B-SIDE, a new instrument:** one key is a whole chord, with drums and a bass that follow it, on two record players, in thirteen styles, the chords on any instrument. They play on, with a progression if you like, while you solo on another instrument. See [B-side](#b-side)
@@ -273,7 +273,7 @@ shows what that button is for instead of doing it, and holding one does what it 
 | hold LFO | LFO FREE, SYNC, KEY and round, for the instrument in hand. SYNC: RATE is a note length, 8 bars to 1/32 (dotted and triplets too), at the tempo (MIDI clock's, with CLOCK IN), and the LFO starts from the top as the sequencer does. KEY: RATE in Hz as FREE, and a note played with none held starts the LFO from the top (legato notes leave it going). Switching takes RATE to the nearest speed |
 | SEQ + REC | LAYERS on and off (on by default): with it on, each take keeps its own instrument, algorithm and settings |
 | hold REC | Clear the loop or the pattern. With LAYERS on: clear the newest layer of the instrument in hand (`LAYER 3 CLEARED`), and each hold after the one before it, till none is left. Keep holding to three seconds and the screen asks `TAP REC: CLEAR ALL`: tap REC within three seconds to clear everything, or any other button to keep it |
-| hold PLAY | With LAYERS on: the mixer. A fader for each layer, and LIVE for what you play. KNOB 1 is LIVE's volume, KNOB 2 its place left to right, KNOB 3 its REVERB and KNOB 4 its ECHO (the FX page's SPACE and ECHO). The white keys are the layers: hold one and turn KNOB 1 for its volume, KNOB 2 for its place, KNOB 3 for its reverb and KNOB 4 for its echo, tap one to mute it, tap it twice to solo it, hold one and press REC to clear it. SELECT turns to [TRACKS](#tracks), then [MOVES](#moves), and back. A quick tap of PLAY still stops and starts |
+| hold PLAY | With LAYERS on: the mixer. A fader for each layer, and LIVE for what you play. KNOB 1 is LIVE's volume, KNOB 2 its place left to right, KNOB 3 its REVERB and KNOB 4 its ECHO (the FX page's SPACE and ECHO). The white keys are the layers: hold one and turn KNOB 1 for its volume, KNOB 2 for its place, KNOB 3 for its reverb and KNOB 4 for its echo, tap one to mute it, tap it twice to solo it, hold one and press REC to clear it. SELECT turns to [TRACKS](#tracks), then [MOVES](#moves), where the knobs are a recorded layer's own sound, and back. A quick tap of PLAY still stops and starts |
 | hold PLAY longer | With LAYERS on: past about half a second the view's corners are marked, and the view stays when PLAY is let go, so PLAY needn't be held for any of the above. A tap of PLAY still stops and starts; hold PLAY again (it closes as the hold passes the same mark) or press any other button to close it |
 | hold PLAY, press OCT+ / OCT- / EDIT | SONG: OCT+ makes a part of the layers heard now (up to 16), OCT- takes the last part off, EDIT turns the song on and off. On, the parts play in order, round and round, each as long as its longest layer |
 | HOME, HOME | The guide (above). The first tap says `HOME AGAIN: GUIDE`; the second has to come while it does |
@@ -448,9 +448,16 @@ its movements off and on; off, each knob stays where it started.
 
 SELECT once more to the right is the **MOVES** screen: one layer's four knobs and its volume, a row each along the loop. Tap a
 white key for its layer (a tap doesn't mute there). A line is what was recorded, its dot where the knob stands now, and a dashed line is a knob
-that doesn't move. KNOB 1 picks a line, or ALL after the last, and EDIT clears it: it asks, and EDIT again is yes (so SONG's
-EDIT is for the mixer and TRACKS). While a take records nothing can be cleared. The
-notes stay, and a cleared volume goes back to the level its fade began at. KNOB 4 is MOVES here too.
+that doesn't move.
+
+- **Its sound:** KNOBS 1 to 4 are that layer's own four sound knobs, so you can change how a take sounds after you've played it. What you
+  play live and the other layers stay as they are. A knob that moves goes up or down whole and keeps its shape, as far as its highest or lowest
+  point has room.
+- **Clearing:** hold the layer's key. KNOB 1 picks a line, or ALL after the last, KNOB 4 turns its MOVES off and on, and EDIT clears the
+  line picked: it asks, and EDIT again is yes (so SONG's EDIT is for the mixer and TRACKS). With no key held, EDIT is for the knob you last
+  turned. The notes stay, and a cleared volume goes back to the level its fade began at.
+
+While a take records nothing can be changed or cleared here.
 
 A sound knob moves and repeats with its layer, unless it was
 turned for longer than the layer is; then it is the whole loop's, as volume always is. What a knob does takes room in the loop, as notes do.

@@ -61,6 +61,7 @@ below because the route differs:
 - [ ] CHORDS, PROG on I-V-VI-IV: a tap starts it, a chord a bar, and PLAY stops it. The same on B-SIDE, then another
       instrument over it: the chords and the band go on, in time, with BUSY at 100 and no crackle, and three notes held at once all sound.
       PLAY stops them from there, and PLAY again brings them back; after HUSH it doesn't.
+- [ ] MOVES: the knobs change a recorded layer's sound as the loop plays, without a click, and not what is played live.
 - [ ] HOME twice opens the guide, from an instrument, a page and the mixer, and the sound goes on under it.
 - [ ] No crackle with twelve notes held on MOCHI and PIP and ten on INK, nor with B-SIDE, BUSY at 100, under four notes on MOCHI.
 - [ ] No crackle or dropouts with eight notes held on the heavy instruments (TWANG, BARD, KOI),
