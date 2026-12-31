@@ -82,6 +82,31 @@ H1_RAM static void lava_render(Voice *v, const Blk *b, f32 *out, int n)
     svf_set(&f, V.cut * exp2fx(oct), q, b->isr);
     norm = 0.75f / (1.0f + 0.25f * absf(bias));
 
+    if (algo == 8) {                             /* HOOVER's own loop: two PWM saws */
+        f32 z0 = v->s[0], z1 = v->s[1], dc = v->s[2], fg = (1.0f + 0.08f * V.fold) * 0.25f * 0.25f, w = V.pwm;
+        for (i = 0; i < n; i++) {
+            f32 x, lo, bp, qa = pa + w, qb = pb + (1.0f - w);
+            if (qa >= 1.0f) qa -= 1.0f;
+            if (qb >= 1.0f) qb -= 1.0f;
+            x = tsin((saw_bl(pa, d) + saw_bl(qa, d) + saw_bl(pb, d2) + saw_bl(qb, d2)) * fg);
+            {
+                f32 v3 = x - z1, v1 = f.a1 * z0 + f.a2 * v3;
+                lo = z1 + f.a2 * z0 + f.a3 * v3;
+                bp = v1;
+                z0 = 2.0f * bp - z0;
+                z1 = 2.0f * lo - z1;
+            }
+            dc += (lo - dc) * 0.0006f;
+            out[i] = (lo - dc) * norm;
+            pa += d; if (pa >= 1.0f) pa -= 1.0f;
+            pb += d2; if (pb >= 1.0f) pb -= 1.0f;
+        }
+        for (i = 0; i < n; i++) {
+            out[i] += sub * tsin(pc);
+            pc += dsub; if (pc >= 1.0f) pc -= 1.0f;
+        }
+        v->s[0] = z0; v->s[1] = z1; v->s[2] = dc;
+    } else
     for (i = 0; i < n; i++) {
         f32 x, lo, bp, s = tsin(pc);
         switch (algo) {
@@ -91,14 +116,6 @@ H1_RAM static void lava_render(Voice *v, const Blk *b, f32 *out, int n)
         case 3: x = fold_sin((saw_bl(pa, d) + saw_bl(pb, d2)) * 0.5f * gdyn + bias); break;                           /* GROWL */
         case 4: x = fold_tri((4.0f * absf(pa - 0.5f) - 1.0f) * gdyn + bias); break;      /* REED: a triangle, folded square */
         case 5: x = fold_sin(tsin(pa + 0.35f * V.fold * 0.2f * s) * gdyn * 0.8f + bias); break;                       /* HOLLOW */
-        case 8: {                                                                        /* HOOVER: two PWM saws */
-            f32 qa = pa + V.pwm, qb = pb + (1.0f - V.pwm);
-            if (qa >= 1.0f) qa -= 1.0f;
-            if (qb >= 1.0f) qb -= 1.0f;
-            x = (saw_bl(pa, d) + saw_bl(qa, d) + saw_bl(pb, d2) + saw_bl(qb, d2)) * 0.25f;
-            x = fold_sin(x * (1.0f + 0.08f * V.fold));
-            break;
-        }
         case 6: x = fold_tri(fold_sin(saw_bl(pa, d) * gdyn + bias) * 2.2f); break;       /* SHRED: folded twice */
         case 7: x = fold_sin(tsin(pa) * gdyn + bias) + 0.5f * s; break;                  /* QUAKE */
         }

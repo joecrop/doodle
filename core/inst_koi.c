@@ -68,7 +68,7 @@ H1_RAM static void koi_render(Voice *v, const Blk *b, f32 *out, int n)
 {
     const KAlgo *a = &KA[K.algo];
     f32 dt = (f32)n * b->isr, pitch = v->pitch + b->bend, m = K.mallet, ks, f, d0, d[4], g[4], d4, rd, inv, hit, hk, nlp = v->s[10], nk, att = v->s[9], da, atk, amp;
-    f32 p0 = v->ph[0], p1 = v->ph[1], p2 = v->ph[2], p3 = v->ph[3], p4 = v->ph[4], strike;
+    f32 p0 = v->ph[0], p4 = v->ph[4], strike;
     int algo = K.algo, i, k;
     f32 trim = algo == 4 ? 0.8f : (algo == 7 || algo == 3 ? 0.68f : 0.55f);
 
@@ -118,20 +118,53 @@ H1_RAM static void koi_render(Voice *v, const Blk *b, f32 *out, int n)
     atk = 0.007f * (1.0f - m) * (1.0f - m) + (algo == 4 ? 0.004f : 0.0f) + (algo == 6 ? 0.012f : 0.0f);
     da = atk > 0.0f ? b->isr / atk : 1.0f;
 
-    for (i = 0; i < n; i++) {
-        f32 x;
-        nlp += (noise_s(&v->u[0]) - nlp) * nk;
-        x = g[0] * (tsin(p0) + rd * tsin(p4)) * inv + g[1] * tsin(p1) + g[2] * tsin(p2) + g[3] * tsin(p3) + nlp * hit * strike;
-        out[i] = x * trim * att * amp;
-        p0 += d0; if (p0 >= 1.0f) p0 -= 1.0f;
-        p1 += d[1]; if (p1 >= 1.0f) p1 -= 1.0f;
-        p2 += d[2]; if (p2 >= 1.0f) p2 -= 1.0f;
-        p3 += d[3]; if (p3 >= 1.0f) p3 -= 1.0f;
-        p4 += d4; if (p4 >= 1.0f) p4 -= 1.0f;
-        hit *= hk;
-        att += da; if (att > 1.0f) att = 1.0f;
+    /* The bar itself, then each partial that is still heard, a pass each: few numbers at a time, so they stay in
+     * registers, and a note that rings on is soon the first pass alone. */
+    {
+        f32 g0 = g[0] * inv, g4 = g0 * rd;
+        if (g4 > UNHEARD)
+            for (i = 0; i < n; i++) {
+                out[i] = g0 * tsin(p0) + g4 * tsin(p4);
+                p0 += d0; if (p0 >= 1.0f) p0 -= 1.0f;
+                p4 += d4; if (p4 >= 1.0f) p4 -= 1.0f;
+            }
+        else
+            for (i = 0; i < n; i++) {
+                out[i] = g0 * tsin(p0);
+                p0 += d0; if (p0 >= 1.0f) p0 -= 1.0f;
+            }
+        if (g4 <= UNHEARD)
+            p4 = fractf(p4 + d4 * (f32)n);
     }
-    v->ph[0] = p0; v->ph[1] = p1; v->ph[2] = p2; v->ph[3] = p3; v->ph[4] = p4;
+    for (k = 1; k < 4; k++)
+        if (g[k] > UNHEARD) {
+            f32 p = v->ph[k], dk = d[k], gk = g[k];
+            for (i = 0; i < n; i++) {
+                out[i] += gk * tsin(p);
+                p += dk; if (p >= 1.0f) p -= 1.0f;
+            }
+            v->ph[k] = p;
+        } else
+            v->ph[k] = fractf(v->ph[k] + d[k] * (f32)n);
+    if (hit * strike > UNHEARD || algo == 7) {   /* the mallet (RAIN's drops fall by the same dice) */
+        uint32_t u = v->u[0];
+        for (i = 0; i < n; i++) {
+            nlp += (noise_s(&u) - nlp) * nk;
+            out[i] += nlp * hit * strike;
+            hit *= hk;
+        }
+        v->u[0] = u;
+    }
+    trim *= amp;
+    if (att >= 1.0f)
+        for (i = 0; i < n; i++)
+            out[i] *= trim;
+    else
+        for (i = 0; i < n; i++) {
+            out[i] *= trim * att;
+            att += da; if (att > 1.0f) att = 1.0f;
+        }
+    v->ph[0] = p0; v->ph[4] = p4;
     for (k = 0; k < 4; k++)
         v->s[k] *= exp2fx(-dt * 1.4427f / (a->d[k] * K.lmul * ks));
     v->s[4] = hit;

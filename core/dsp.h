@@ -6,19 +6,21 @@
 extern f32 sin_tab[SIN_N + 1];
 void dsp_init(void);
 
-/* sin(2*pi*t) from the table, t in turns, any value */
+/* sin(2*pi*t) from the table, t in turns, any value (a million turns either way). No whole turns taken off first: the
+ * index wraps by itself. Below zero the step between two entries is the next one's, 1e-5 out at most (-100 dB). */
 static inline f32 tsin(f32 t)
 {
-    f32 x;
-    int32_t i;
-    t -= (f32)ifloor(t);
-    x = t * (f32)SIN_N;
-    i = (int32_t)x;
+    f32 x = t * (f32)SIN_N;
+    int32_t i = (int32_t)x;
     x -= (f32)i;
-    i &= SIN_N - 1;                              /* (a t just under a whole number rounds up to SIN_N; and whatever
-                                                  * a number that is not one turns into, it stays in the table) */
+    i &= SIN_N - 1;                              /* (whatever a number that is not one turns into, it stays in the table) */
     return sin_tab[i] + (sin_tab[i + 1] - sin_tab[i]) * x;
 }
+
+/* the same with the whole turns off first, exact below zero too: for a sound that feeds back on itself until the last bit counts */
+static inline f32 tsin_fb(f32 t) { return tsin(t - (f32)ifloor(t)); }
+/* a part of a sound this far down (-94 dB of a voice at full) is not made: most of what rings on is one or two partials */
+#define UNHEARD 2.0e-5f
 
 /* MIDI note to Hz (fractional notes fine) */
 static inline f32 mtof(f32 n) { return 440.0f * exp2fx((n - 69.0f) * (1.0f / 12.0f)); }

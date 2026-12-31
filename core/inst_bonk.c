@@ -115,6 +115,7 @@ H1_RAM static void bonk_render(Voice *v, const Blk *b, f32 *out, int n)
     f32 crush = clampf(k->crush + 0.8f * K.dirt * K.dirt, 0.0f, 0.95f), hold = v->s[12], hc = v->s[13], hstep = 1.0f - crush * 0.93f;
     f32 mp[6], ms[6], f1;
     int ton, noi, met, swept;
+    uint32_t c0 = v->u[1];                       /* samples since the hit */
     int nmet = type == COW ? 2 : 6, clap = type == CLAP, crash = type == CRASH, hat = type == HAT || type == OHAT || crash;
     f32 nfc = d->nfc * k->bright * (0.7f + 0.6f * v->r2), mfc = minf(5200.0f * k->bright, 15000.0f), rise = 1.0f;
 
@@ -155,61 +156,95 @@ H1_RAM static void bonk_render(Voice *v, const Blk *b, f32 *out, int n)
         mp[j] = v->ph[j];
         ms[j] = mf * METAL[j] * b->isr;
     }
-    for (i = 0; i < n; i++) {
-        f32 x = 0.0f, nz, lo, bp, f;
-        if (ton) {
-            f = swept ? minf(f0 * exp2fx(sweep * sw), 12000.0f) * b->isr : f1;
-            ph += f;
+    /* a pass for each of what it is made of, and one for the shaping: few numbers at a time, so they stay in registers */
+    if (!ton)
+        for (i = 0; i < n; i++)
+            out[i] = 0.0f;
+    else {
+        f32 two = k->fm > 1.0f ? 0.3f : 0.0f;
+        int wave = k->wave;
+        for (i = 0; i < n; i++) {
+            f32 x;
+            ph += swept ? minf(f0 * exp2fx(sweep * sw), 12000.0f) * b->isr : f1;
             if (ph >= 1.0f) ph -= 1.0f;
-            fb = tsin(ph + fb * k->fm * 0.32f + (k->fm > 1.0f ? 0.3f * tsin(ph * 2.41f) * at : 0.0f));
-            switch (k->wave) {
-            case 1: x = fb * (0.6f + 0.4f * absf(fb)); break;
-            case 2: x = softclip(fb * 5.0f) * 0.7f; break;
-            default: x = fb; break;
-            }
-            x *= tone * at;
-            if (click > 0.0f && v->u[1] < 96u)
-                x += click * (1.0f - (f32)v->u[1] * (1.0f / 96.0f));
+            x = ph + fb * k->fm * 0.32f;
+            x += two > 0.0f ? 0.3f * tsin(ph * 2.41f) * at : 0.0f;
+            x = fb = tsin_fb(x);
+            if (wave == 1)
+                x = fb * (0.6f + 0.4f * absf(fb));
+            else if (wave == 2)
+                x = softclip(fb * 5.0f) * 0.7f;
+            out[i] = x * tone * at;
             sw *= ks;
             at *= kt;
         }
-        if (noi) {
-            nz = noise_s(&v->u[0]);
-            SVF_TICK(fn, &v->s[0], nz, lo, bp);
-            x += nlev * an * (d->nmode == 0 ? lo : (d->nmode == 1 ? bp * 1.4f : nz - lo - bp * fn.k));
+        if (click > 0.0f)
+            for (i = 0; i < n && c0 + (uint32_t)i < 96u; i++)
+                out[i] += click * (1.0f - (f32)(c0 + (uint32_t)i) * (1.0f / 96.0f));
+    }
+    if (noi) {
+        f32 z0 = v->s[0], z1 = v->s[1], g1 = d->nmode == 0 ? 1.0f : 0.0f, g2 = d->nmode == 1 ? 1.4f : 0.0f, g3 = d->nmode > 1 ? 1.0f : 0.0f;
+        uint32_t u = v->u[0];
+        for (i = 0; i < n; i++) {
+            f32 nz = noise_s(&u), v3 = nz - z1, bp = fn.a1 * z0 + fn.a2 * v3, lo = z1 + fn.a2 * z0 + fn.a3 * v3;
+            z0 = 2.0f * bp - z0;
+            z1 = 2.0f * lo - z1;
+            out[i] += nlev * an * (lo * g1 + bp * g2 + (nz - lo - bp * fn.k) * g3);
             an *= kn;
-            if (clap && (v->u[1] == 420u || v->u[1] == 860u || v->u[1] == 1300u))
+            if (clap && (c0 + (uint32_t)i == 420u || c0 + (uint32_t)i == 860u || c0 + (uint32_t)i == 1300u))
                 an = 1.0f;                       /* three hands, then the room */
         }
-        if (met) {
-            f32 m = 0.0f;
-            for (j = 0; j < nmet; j++) {
-                f32 p = mp[j] + ms[j];
-                if (p >= 1.0f) p -= (f32)(int)p;
-                mp[j] = p;
-                m += p < 0.5f ? 1.0f : -1.0f;
+        v->s[0] = z0; v->s[1] = z1; v->u[0] = u;
+    }
+    if (met) {                                   /* (the squares' phases as whole numbers: they wrap by themselves, and the top bit is the half) */
+        f32 z0 = v->s[2], z1 = v->s[3], mg = nmet == 2 ? 0.5f : 0.22f, g2 = type == COW ? 1.3f : 0.0f, g3 = type == COW ? 0.0f : 1.0f, ml = mlev;
+        int16_t sum[CTRL];
+        for (i = 0; i < n; i++)
+            sum[i] = (int16_t)nmet;
+        for (j = 0; j < nmet; j++) {
+            uint32_t p = (uint32_t)(mp[j] * 16777216.0f) << 8, dp = (uint32_t)(ms[j] * 4294967296.0f);
+            for (i = 0; i < n; i++) {
+                p += dp;
+                sum[i] = (int16_t)(sum[i] - (int)(p >> 31 << 1));
             }
-            m *= nmet == 2 ? 0.5f : 0.22f;
-            SVF_TICK(fm, &v->s[2], m, lo, bp);
-            x += mlev * am * (type == COW ? bp * 1.3f : m - lo - bp * fm.k);
+            mp[j] = (f32)(p >> 8) * (1.0f / 16777216.0f);
+        }
+        for (i = 0; i < n; i++) {
+            f32 m = (f32)sum[i] * mg, v3 = m - z1, bp = fm.a1 * z0 + fm.a2 * v3, lo = z1 + fm.a2 * z0 + fm.a3 * v3;
+            z0 = 2.0f * bp - z0;
+            z1 = 2.0f * lo - z1;
+            m = ml * am * (bp * g2 + (m - lo - bp * fm.k) * g3);
+            out[i] += m;
             am *= km;
         }
-        if (hat && (f32)v->u[1] * rise < 1.0f)
-            x *= (f32)v->u[1] * rise;
-        if (crash)
-            x *= 0.8f + 0.5f * am;
-        v->u[1]++;
-        x = softclip(x * drive) * (1.0f / (0.55f + 0.45f * drive));
-        if (crush > 0.01f) {                     /* fewer samples, the cheap way */
+        v->s[2] = z0; v->s[3] = z1;
+    }
+    if (hat && (f32)c0 * rise < 1.0f)
+        for (i = 0; i < n && (f32)(c0 + (uint32_t)i) * rise < 1.0f; i++)
+            out[i] *= (f32)(c0 + (uint32_t)i) * rise;
+    if (crash) {
+        f32 a0 = v->s[6];
+        for (i = 0; i < n; i++) {
+            if (met)
+                a0 *= km;
+            out[i] *= 0.8f + 0.5f * a0;
+        }
+    }
+    v->u[1] = c0 + (uint32_t)n;
+    {
+        f32 og = 1.0f / (0.55f + 0.45f * drive);
+        for (i = 0; i < n; i++)
+            out[i] = softclip(out[i] * drive) * og;
+    }
+    if (crush > 0.01f)                           /* fewer samples, the cheap way */
+        for (i = 0; i < n; i++) {
             hc += hstep;
             if (hc >= 1.0f) {
                 hc -= 1.0f;
-                hold = (f32)ifloor(x * 24.0f + 0.5f) * (1.0f / 24.0f);
+                hold = (f32)ifloor(out[i] * 24.0f + 0.5f) * (1.0f / 24.0f);
             }
-            x = hold;
+            out[i] = hold;
         }
-        out[i] = x;
-    }
     for (j = 0; j < 6; j++)
         v->ph[j] = mp[j];
     v->s[4] = at; v->s[5] = an; v->s[6] = am; v->s[7] = sw; v->s[9] = ph; v->s[11] = fb; v->s[12] = hold; v->s[13] = hc;

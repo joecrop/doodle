@@ -6,6 +6,14 @@
 layer's own sound knobs. A knob with recorded movement goes up or down whole and keeps its shape. What you play live and the other layers
 stay as they are. Picking and clearing movements is still there, with the layer's key held.
 
+**Each step pattern has its own length.** With LAYERS on, BARS is now for the instrument in hand only, and a shorter pattern repeats under a
+longer one. Before, setting BARS to 8 for a second instrument stretched the first one's bar out to 8 with silence. TRACKS has START, LENGTH and
+PLAYS for step patterns: over and over, every so many bars, or once. Patterns already saved sound as they did.
+
+**Less crackle with many layers.** Saving the loop while it plays never holds up the sound now: each piece is written only when it is done
+before the next bit of sound is due. If h1 is too busy for that, the save waits until it isn't, or until you stop. The instruments
+do the same with less work, KOI, KNOT, INK and BONK most of all.
+
 ## 0.11.0
 
 Identity `FM-1_483001100`. It installs over 0.10.0, 0.9.1, 0.9.0 and 0.8.0.
