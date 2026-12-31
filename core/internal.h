@@ -160,6 +160,13 @@ int eng_step_src(int i, int bar);                /* which of its own bars it pla
 void eng_step_place(int i, int what, int v);     /* main loop */
 void eng_step_bars(int bars);                    /* main loop: BARS turned, for the instrument in hand's */
 void eng_step_sync(uint32_t lays);               /* main loop: BARS is the one in hand's; layers from before this get a length */
+/* A step note's length is in the byte with its layer, so what is saved is no bigger and an older pattern's notes are a
+ * step each: step_len_of(code) steps. SLAY: the layer alone. */
+#define SLAY_N (NLAYER + 1u)
+#define NSLEN 15
+#define SLAY(b) ((int)((b) % SLAY_N))
+extern const uint8_t STEP_LENS[NSLEN];           /* 1 to 8, 10, 12, 16, 24, 32, 48, 64 */
+#define SLEN(b) ((int)STEP_LENS[(b) / SLAY_N < NSLEN ? (b) / SLAY_N : 0])
 int eng_step_own(int i);
 void eng_post_place(int lay, int what, int v);
 int eng_loop_moving(void);
@@ -195,7 +202,7 @@ typedef struct H1State {
     uint8_t step_part[NSTEP][NSNOTE];   /* the part each of those notes was played on (PART), 0 = none kept */
     uint8_t knob[NSLOT][NALGO][4];      /* 0..100: the four live modulations of the home screen, each algorithm its own */
     uint8_t step_vel[NSTEP][NSNOTE];    /* each step note's velocity, 0 = 127 (version 8) */
-    uint8_t step_lay[NSTEP][NSNOTE];    /* each step note's layer, 0 = none (it follows its part as it is now) */
+    uint8_t step_lay[NSTEP][NSNOTE];    /* each step note's layer, 0 = none (it follows its part as it is now), + SLAY_N times its length's code */
     Layer layer[NLAYER];
 } H1State;
 
@@ -398,6 +405,7 @@ typedef struct SeqInfo {
     int playing, write;          /* step mode */
     int nsteps, per_bar, bars;
     int cursor, at;              /* the step being edited, the step sounding */
+    int tie;                     /* written with the keys still down: the steps its notes are long, else 0 */
     int free_bars;               /* a FREE take not yet closed: its bars so far (loop_pos: in the last), else 0 */
     f32 lbars, lat;              /* the loop's length and where it is, in bars */
     f32 pbars, pat;              /* the pattern's; -1 not playing */

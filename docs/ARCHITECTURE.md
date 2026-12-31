@@ -176,8 +176,9 @@ render, which runs only when no erase or write is under way): the state, then `e
 `h1_loop_load`; with no record (an empty slot), the state as new and the loop empty. It starts again if it played, and
 the UI, seeing `eng_loaded` move, follows the state on its next frame and marks it to be saved; `slot_get` sets
 `ring_force` when it is asked for a load (the view only looks, for `h1_song_layers`' dots), so the ring then keeps the loaded loop through a power-off. The step
-pattern is 64 steps of up to eight notes, on a 1/8, 1/16 or 1/32 grid, and is saved with the
-rest of the state. `eng_seq_info` gives the picture what it needs to draw the progress line or
+pattern is 64 steps of up to eight notes, on a 1/4, 1/8, 1/16 or 1/32 grid, and is saved with the
+rest of the state. A note's length in steps is a code in the byte of its layer (`SLAY`, `SLEN`), so nothing saved got bigger;
+each note sounding has its own time left (`step_left`). `eng_seq_info` gives the picture what it needs to draw the progress line or
 the notches.
 
 Every recorded note also stores its part: the instrument and algorithm it was played on, in one

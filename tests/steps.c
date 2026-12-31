@@ -110,6 +110,33 @@ static void two(void)
     inst(3);
     bars(2);
 }
+/* the pattern played for ms, and how long each note sounded: "7:180 9:90", key and ms (to 10), in the order they began */
+static const char *lasts(int msec)
+{
+    static char s[400];
+    uint32_t f0;
+    int t, i, n = 0, k[24], from[24], len[24];
+    uint32_t was[NVOICE];
+    quiet(); go(2500);
+    memset(was, 0, sizeof was);
+    h1_button(H1_BTN_PLAY, 1); h1_button(H1_BTN_PLAY, 0);
+    f0 = frames;
+    while ((t = (int)((frames - f0) * 10u / 441u)) < msec) {
+        go(1);
+        for (i = 0; i < NVOICE; i++) {
+            int g = voices[i].stage && voices[i].gate;
+            if (g && (!was[i] || k[was[i] - 1] != voices[i].note) && n < 24) { k[n] = voices[i].note; from[n] = t; len[n] = 0; was[i] = (uint32_t)++n; }
+            if (g && was[i]) len[was[i] - 1] = t - from[was[i] - 1] + 2;
+            if (!g) was[i] = 0;
+        }
+    }
+    quiet();
+    for (s[0] = 0, i = 0; i < n; i++) sprintf(s + strlen(s), "%s%d@%d:%d", i ? " " : "", k[i], (from[i] + 25) / 50 * 50, (len[i] + 10) / 20 * 20);
+    return s;
+}
+static void ties(int k, int n) { h1_key(k, 1); go(60); while (n--) { tap(H1_BTN_EDIT); go(20); } h1_key(k, 0); go(40); }
+static void fresh(int layers_on) { h1_init(44100); go(100); st.glo[0] = 120; st.seq[4] = 0; st.seq[5] = CLICK_OFF; hold(H1_BTN_SEQ, 700); st.seq[6] = (uint8_t)layers_on; inst(3); bars(0); }
+
 int main(void)
 {
     static uint8_t keep[H1_LOOP_MAX + H1_SONG_MAX], state[4096];
@@ -190,7 +217,68 @@ int main(void)
       for (n = i = 0; i < NVOICE; i++) { n += on[i] && voices[i].gate && voices[i].note != nt[i]; q += on[i] && !voices[i].gate; }
       CHECK(!n && q == 1, "a ninth: one fades where it was, none jumps to the new note");
       go(60); for (n = i = 0; i < NVOICE; i++) n += voices[i].stage != 0;
-      CHECK(n == 8, "and is gone"); }
+      CHECK(n == 8, "and is gone");
+      for (k = 0; k < 8; k++) h1_key(k * 2, 0);
+      h1_key(17, 0); go(100); }
+    /* a note of more than a step: a key down and EDIT. 120 BPM, 1/8: 250 ms a step, 2 s a bar */
+    { int on, k; char keep_s[400];
+      for (on = 0; on < 2; on++) {
+        fresh(on); tap(H1_BTN_REC); at(0);
+        h1_key(7, 1); go(60); eng_seq_info(&si); CHECK(si.tie == 1 && si.cursor == 0, "a key down: a step");
+        tap(H1_BTN_EDIT); eng_seq_info(&si); CHECK(si.tie == 2 && si.cursor == 0, "and EDIT: two");
+        h1_key(7, 0); go(40); eng_seq_info(&si); CHECK(si.cursor == 2 && !si.tie, "the cursor goes past all of it");
+        key(9); key(11); ties(7, 1); key(9); key(11); eng_seq_info(&si); CHECK(si.cursor == 0, "round to the start");
+        CHECK(eng_step_own(0) == 2 && !eng_step_own(1) && eng_step_own(2) == 1 && eng_step_own(4) == 2, "two, one, one, two");
+        tap(H1_BTN_REC);
+        strcpy(keep_s, lasts(1980));
+        { int a, b, c, d, e, g, n1; n1 = sscanf(keep_s, "%*d@%d:%d %*d@%d:%d %*d@%d:%d", &a, &b, &c, &d, &e, &g);
+          CHECK(n1 == 6 && a == 0 && b >= 440 && b <= 480 && c == 500 && d >= 200 && d <= 220 && e == 750 && g >= 200 && g <= 220, "a quarter, and two eighths");
+          if (fails) printf("  %s\n", keep_s); }
+        /* EDIT with none down is a rest still */
+        tap(H1_BTN_REC); at(4); tap(H1_BTN_EDIT); eng_seq_info(&si);
+        CHECK(!eng_step_own(4) && si.cursor == 5, "EDIT alone: a rest"); tap(H1_BTN_REC);
+      }
+      /* a chord, all of it; no longer than the pattern; and it is saved */
+      fresh(1); tap(H1_BTN_REC); at(0); h1_key(0, 1); h1_key(4, 1); go(50); for (k = 0; k < 12; k++) { tap(H1_BTN_EDIT); }
+      eng_seq_info(&si); CHECK(si.tie == 8, "as long as the pattern, no more"); if (si.tie != 8) printf("  tie %d, write %d, %d steps\n", si.tie, si.write, si.nsteps); h1_key(0, 0); h1_key(4, 0); go(40); tap(H1_BTN_REC);
+      CHECK(SLEN(st.step_lay[0][0]) == 8 && SLEN(st.step_lay[0][1]) == 8 && SLAY(st.step_lay[0][0]) == 1, "both notes of it, on their layer");
+      p = h1_state(&n); memcpy(state, p, n);
+      { uint32_t ln; p = h1_loop(&ln); memcpy(keep, p, ln); p = h1_song(&sn); memcpy(keep + ln, p, sn); sn += ln; }
+      h1_init(44100); go(100); h1_state_load(state, n); h1_loop_load(keep, sn); go(100);
+      CHECK(eng_step_own(0) == 8 && SLAY(st.step_lay[0][0]) == 1 && st.layer[0].part, "kept");
+      /* it comes round to itself: struck again, and none left behind when it stops */
+      h1_button(H1_BTN_PLAY, 1); h1_button(H1_BTN_PLAY, 0); go(5000);
+      for (k = i = 0; i < NVOICE; i++) k += voices[i].stage && voices[i].gate;
+      CHECK(k == 2, "two sounding"); quiet(); go(50);
+      for (k = i = 0; i < NVOICE; i++) k += voices[i].stage && voices[i].gate;
+      CHECK(!k, "PLAY stops them");
+      /* played in as it goes: as long as it is held */
+      for (on = 0; on < 2; on++) {
+        fresh(on); tap(H1_BTN_REC); at(7); key(0);
+        h1_button(H1_BTN_PLAY, 1); h1_button(H1_BTN_PLAY, 0); go(30);
+        h1_key(7, 1); go(480); h1_key(7, 0); go(20); h1_key(9, 1); go(180); h1_key(9, 0); go(50);
+        h1_key(11, 1); go(100); h1_key(4, 1); go(620); h1_key(4, 0); h1_key(11, 0); go(1000);
+        quiet(); tap(H1_BTN_REC);
+        CHECK(eng_step_own(0) == 2 && eng_step_own(2) == 1 && eng_step_own(3) == 3, "held for two, one, three");
+        if (fails) for (i = 0; i < 8; i++) printf("  step %d: %d\n", i, eng_step_own(i));
+      }
+      /* GRID 1/4: before 1/8 on the knob; four a bar; 7/8 has none */
+      fresh(1); tap(H1_BTN_SEQ);
+      { int lo, hi; const char *nm, *tx; h1_control_set(H1_ENC_K1 + 3, 0); go(40); h1_control(H1_ENC_K1 + 3, &lo, &hi, &nm, &tx);
+        CHECK(st.seq[4] == 3 && !strcmp(tx, "1/4") && hi == 3, "GRID 1/4");
+        h1_control_set(H1_ENC_K1 + 3, 1); go(40); CHECK(st.seq[4] == 0, "then 1/8"); h1_control_set(H1_ENC_K1 + 3, 0); go(40);
+        eng_seq_info(&si); CHECK(si.per_bar == 4 && si.nsteps == 4, "four steps a bar");
+        st.seq[2] = 4; go(40); eng_seq_info(&si); h1_control(H1_ENC_K1 + 3, &lo, &hi, &nm, &tx);
+        CHECK(si.per_bar == 7 && !strcmp(tx, "1/8"), "7/8: 1/8"); st.seq[2] = 0;
+        hold(H1_BTN_SEQ, 700); h1_control_set(H1_ENC_K1 + 3, 3); go(40); h1_control(H1_ENC_K1 + 3, &lo, &hi, &nm, &tx);
+        CHECK(st.seq[0] == SEQ_LOOP && st.seq[3] == 3 && !strcmp(tx, "1/4"), "SNAP 1/4"); tap(H1_BTN_HOME); go(1600); }
+      p = h1_state(&n); memcpy(state, p, n); h1_init(44100); h1_state_load(state, n); CHECK(st.seq[4] == 3 && st.seq[3] == 3, "both kept");
+      go(100); st.seq[6] = 0; st.seq[1] = 0; tap(H1_BTN_REC); key(7); go(330); key(9); go(500); key(11);
+      for (i = 0; i < 400 && (eng_seq_info(&si), si.loop_state != LOOP_PLAY); i++) go(10);
+      CHECK(si.loop_state == LOOP_PLAY, "a take");
+      { uint32_t ln, at_n[3]; const uint8_t *b = h1_loop(&ln); int m = 0; for (i = 12; i + 8 <= (int)ln && m < 3; i += 8) if ((b[i + 3] & 1) && b[i + 2] < 128) at_n[m++] = b[i] | (uint32_t)b[i + 1] << 8;
+        CHECK(m == 3 && at_n[0] % 96 == 0 && at_n[1] == 96 && at_n[2] == 192, "its notes on the beats"); }
+      quiet(); }
     printf("steps: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

@@ -45,10 +45,10 @@ static const char *const O_ROOT[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", 
 static const char *const O_SCALE[] = {"CHROM", "MAJOR", "MINOR", "PENTA", "MPENT", "BLUES", "DORIAN", "WHOLE"};
 static const char *const O_ONOFF[] = {"OFF", "ON"};
 static const char *const O_BARS[] = {"1", "2", "4", "8", "16", "32", "64", "128", "FREE"};
-static const char *const O_QUANT[] = {"FREE", "1/16", "1/8"};
+static const char *const O_QUANT[] = {"FREE", "1/16", "1/8", "1/4"};
 static const char *const O_SEQMODE[] = {"LOOP", "STEP"};
 static const char *const O_METER[] = {"4/4", "3/4", "5/4", "6/8", "7/8"};
-static const char *const O_GRID[] = {"1/8", "1/16", "1/32"};
+static const char *const O_GRID[] = {"1/8", "1/16", "1/32", "1/4"};
 static const char *const O_CLICK[] = {"CLICK REC", "CLICK ON", "CLICK OFF"};
 static const char *const O_HOLD[] = {"OFF", "ON", "ARP"};
 static const char *const O_CHAN[] = {"ALL", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16"};
@@ -76,7 +76,7 @@ const PageDef pages[NPAGE] = {
     {"ARP", {{"MODE", PK_ENUM, 6, 0, 0, O_ARPMODE}, {"RATE", PK_ENUM, 5, 0, 0, O_RATE},
              {"RANGE", PK_INT, 4, 1, 0, 0}, {"GATE", PK_PCT, 100, 5, 0, 0}}},
     {"SEQ", {{"MODE", PK_ENUM, 1, 0, 0, O_SEQMODE}, {"BARS", PK_ENUM, BARS_FREE, 0, 0, O_BARS},
-             {"METER", PK_ENUM, 4, 0, 0, O_METER}, {"SNAP", PK_ENUM, 2, 0, 0, O_QUANT}}},
+             {"METER", PK_ENUM, 4, 0, 0, O_METER}, {"SNAP", PK_ENUM, 3, 0, 0, O_QUANT}}},
     /* no buttons: SELECT turns on to them from SEQ (0.3.1). Every one is off, or as before, until set. */
     {"MIDI", {{"CHAN", PK_ENUM, 16, 0, 0, O_CHAN}, {"BEND", PK_ENUM, 2, 0, 0, O_BEND},
               {"WHEEL", PK_ENUM, 1, 0, 0, O_ONOFF}, {"PEDAL", PK_ENUM, 1, 0, 0, O_ONOFF}}},
@@ -90,7 +90,7 @@ const PageDef pages[NPAGE] = {
                 {"DAMP", PK_PCT, 100, 0, 0, 0}, {"FILTER", PK_PCT, 100, 0, -50, 0}}},
 };
 static const ParamDef P_STRUM = {"STRUM", PK_PCT, 100, 0, 0, 0};
-static const ParamDef P_GRID = {"GRID", PK_ENUM, 2, 0, 0, O_GRID};
+static const ParamDef P_GRID = {"GRID", PK_ENUM, 3, 0, 0, O_GRID};
 
 /* where each page's button sits on the panel: column 0..5, row 0..1 */
 static const uint8_t PAGE_AT[PG_BUTTONS][2] = {{0, 1}, {0, 0}, {1, 0}, {2, 0}, {3, 0}, {5, 0}, {2, 1}, {3, 1}};
@@ -183,7 +183,7 @@ static uint32_t clear_all_ms;                    /* REC held three seconds: when
 static int clear_all;
 
 static SeqInfo seq;                              /* the sequencer, as of this frame */
-static int seq_write_was;
+static int seq_write_was, tie_was;
 static int layer_rec_was, layers_n;              /* a take going into a layer, and how many layers there are */
 static uint32_t enc_ms[H1_NENC];
 static uint8_t key_note[H1_NKEYS];
@@ -261,22 +261,25 @@ SMALL static void fit_text(f32 cx, f32 y, const char *s, f32 size, f32 max_w, f3
     g_text(cx, y, s, size, maxf(1.3f, size * 0.13f), a, 1);
 }
 
-/* BARS turns with FREE below 1, where it is kept past 128 */
+/* BARS turns with FREE below 1, where it is kept past 128, and GRID with 1/4 before 1/8, kept after 1/32 */
+#define IS_GRID(pg, i) ((pg) == PG_SEQ && (i) == 3 && st.seq[0] == SEQ_STEP)
 SMALL static int param_pos(int pg, int i)
 {
     int v = *page_value(pg, i);
-    return pg == PG_SEQ && i == 1 ? (v + 1) % (BARS_FREE + 1) : v;
+    return pg == PG_SEQ && i == 1 ? (v + 1) % (BARS_FREE + 1) : IS_GRID(pg, i) ? (v + 1) & 3 : v;
 }
 
 SMALL static int pos_value(int pg, int i, int pos)
 {
-    return pg == PG_SEQ && i == 1 ? (pos + BARS_FREE) % (BARS_FREE + 1) : pos;
+    return pg == PG_SEQ && i == 1 ? (pos + BARS_FREE) % (BARS_FREE + 1) : IS_GRID(pg, i) ? (pos + 3) & 3 : pos;
 }
 
 SMALL static APART void value_text(int pg, int i, char *out)
 {
     const ParamDef *p = page_param(pg, i);
     int v = *page_value(pg, i);
+    if (pg == PG_SEQ && i == 3 && v == 3 && seq_bar_ticks() % 96)
+        v = IS_GRID(pg, i) ? 0 : 2;              /* (7/8: 1/4 is 1/8) */
     if (pg == PG_SEQ && i == 1 && st.seq[0] == SEQ_STEP) {
         SeqInfo si;                              /* a pattern holds 64 steps: long bars of small steps get fewer bars */
         eng_seq_info(&si);
@@ -387,7 +390,7 @@ SMALL static APART void set_seq_mode(int m)
     if (page == PG_SEQ) {                        /* the last column is a different setting now */
         const ParamDef *p = page_param(PG_SEQ, 3);
         col_v[0] = (f32)m;
-        col_v[3] = (f32)(*page_value(PG_SEQ, 3) - p->min) / (f32)(p->max - p->min);
+        col_v[3] = (f32)(param_pos(PG_SEQ, 3) - p->min) / (f32)(p->max - p->min);
     }
     mark_dirty();
 }
@@ -1232,9 +1235,9 @@ SMALL static APART void trk_row(int i, f32 y, f32 px, f32 view, f32 a)
             own = (k + 128 * eng_step_span() - lay_place.l[i].at) % eng_step_span() < eng_step_len(i);      /* (else it is a repeat) */
             for (j = s * n; s >= 0 && j < imin(s * n + n, NSTEP); j++)
                 for (b = 0; b < NSNOTE && st.steps[j][b]; b++)
-                    if (st.step_lay[j][b] == i + 1) {
-                        g_rect(TRK_X + px * (f32)k + w * (f32)(j - s * n) + 1.0f, y + 2.0f, maxf(1.0f, minf(w - 1.0f, 6.0f)), 8.0f, own ? a : 0.5f * a);
-                        break;
+                    if (SLAY(st.step_lay[j][b]) == i + 1) {
+                        int m = SLEN(st.step_lay[j][b]);
+                        g_rect(TRK_X + px * (f32)k + w * (f32)(j - s * n) + 1.0f, y + 2.0f, m > 1 ? minf(w * (f32)m - 2.0f, px * (view - (f32)k) - w * (f32)(j - s * n) - 2.0f) : maxf(1.0f, minf(w - 1.0f, 6.0f)), 8.0f, own ? a : 0.5f * a);
                     }
         }
         return;
@@ -2737,10 +2740,10 @@ SMALL static APART void draw_strip(int rec)
 /* The sequencer's mark, along the very bottom. Loop: a line that fills as the loop goes round (a FREE take:
  * as each bar goes, with the count of its bars by the REC dot).
  * Step: one notch a step, split into bars, a little taller on the beats; a step that holds notes
- * stands up, the one sounding is brightest, and the write cursor blinks under a dot. */
+ * stands up, with a line as far as a long one goes, the one sounding is brightest, and the write cursor blinks under a dot. */
 SMALL static void draw_seq_mark(void)
 {
-    int s = seq.loop_state, i, n, pb, show;
+    int s = seq.loop_state, i, n, pb, show, till = 0;
     f32 gap, pitch, w, x;
     if (seq.mode == SEQ_LOOP) {
         if (s == LOOP_EMPTY || s == LOOP_IDLE)
@@ -2795,6 +2798,17 @@ SMALL static void draw_seq_mark(void)
         f32 h = full ? 7.0f : (acc == 2 ? 4.0f : (acc ? 3.0f : 2.0f)), a = full ? 0.85f : (acc ? 0.5f : 0.3f);
         x = 4.0f + (f32)i * pitch + gap * (f32)(i / pb) + (pitch - w) * 0.5f;
         x = (f32)ifloor(x + 0.5f);
+        if (full > 1) {                          /* a long one: along to its last step */
+            int e = imin(i + full, n) - 1;
+            f32 to = 4.0f + ((f32)e + 0.8f) * pitch + gap * (f32)(e / pb);
+            g_mode(G_PAINT);
+            g_rect(x, 235.0f, to - x + 1.0f, 5.0f, 0.0f);
+            g_mode(G_MAX);
+            g_rect(x, 236.0f, to - x, 3.0f, 0.7f);
+        }
+        if (i < till && !full && !cur && !at)
+            continue;                            /* (under one: just the line) */
+        till = imax(till, i + full);
         if (at) {
             h = full ? 10.0f : 5.0f;
             a = 1.0f;
@@ -3040,6 +3054,9 @@ SMALL void ui_frame(uint32_t now_ms)
         seq_write_was = seq.write;
         toast(seq.write ? "WRITE" : "WRITE OFF", 0, 0, 0, -1);
     }
+    if (seq.tie != tie_was && seq.tie > 1)
+        toast("", seq.tie, 1, " STEPS", -1);
+    tie_was = seq.tie;
     strip_t += dt;
     if (seq.take_n != take_was) {                /* a take over the loop, done: where it is */
         take_was = seq.take_n;

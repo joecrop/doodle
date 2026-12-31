@@ -162,8 +162,8 @@ SMALL static void song_tidy(void)
     int i, j;
     st.seq[0] &= 1;
     if (st.seq[1] > BARS_FREE) st.seq[1] = 1;      /* bars: 1 to 128, FREE (0.2.2 had 1 to 8) */
-    if (st.seq[3] > 2) st.seq[3] = 1;
-    if (st.seq[4] > 2) st.seq[4] = 1;
+    if (st.seq[3] > 3) st.seq[3] = 1;
+    if (st.seq[4] > 3) st.seq[4] = 1;
     if (st.seq[5] > 2) st.seq[5] = CLICK_REC;
     st.seq[6] &= 1;
     time_tidy();
@@ -171,7 +171,7 @@ SMALL static void song_tidy(void)
         for (j = 0; j < NSNOTE; j++) {
             if (st.steps[i][j] > 128) st.steps[i][j] = 0;
             if (st.step_vel[i][j] > 127) st.step_vel[i][j] = 127;
-            if (st.step_lay[i][j] > NLAYER) st.step_lay[i][j] = 0;
+            if (st.step_lay[i][j] >= SLAY_N * NSLEN) st.step_lay[i][j] = 0;
             st.step_part[i][j] = part_as(st.step_part[i][j]);
         }
     for (i = 0; i < NLAYER; i++) {
