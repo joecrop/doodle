@@ -368,7 +368,8 @@ static struct {
     uint32_t wait;                       /* frames the loop has been dirty: a save begins a moment after */
     uint32_t gen;                        /* h1_loop_gen when it began: h1_loop is the engine's own memory, so a
                                           * take recorded meanwhile moves its events, and that save is dropped */
-} ring = {-1, 0, 0, {RING_FULL, RING_FULL, RING_FULL, RING_FULL}, -1, 0, 0, 0, 0, 0, 0};
+    int drop;                            /* it is given up: its header is to say so */
+} ring = {-1, 0, 0, {RING_FULL, RING_FULL, RING_FULL, RING_FULL}, -1, 0, 0, 0, 0, 0, 0, 0};
 #define RING_WAIT 20u                    /* (a third of a second: the save keeps clear of the take's own close) */
 static const uint8_t *ring_src;          /* the blob being written, as h1_loop gave it: it holds until a take
                                           * records again (then the loop is dirty again, and saved anew) */
@@ -446,6 +447,7 @@ static const uint8_t *ring_start(uint32_t *len)
     int i;
     ring.cur = -1;
     ring.to = -1;                                /* (a save cut off by the restart is not carried on) */
+    ring.drop = 0;
     ring.wait = 0;
     ring.seq = 0;
     for (i = 0; i < (int)RING_SLOTS; i++) {
@@ -465,6 +467,7 @@ static const uint8_t *ring_start(uint32_t *len)
     return ring.cur >= 0 ? plat_data(ring_off(ring.cur) + ring.cur_at) + RING_BODY : 0;
 }
 
+static int ring_write(uint32_t off, const uint8_t *p, uint32_t n);
 /* a save given up part-way: its header says so, and how far it got, so the records after it can be found */
 static void ring_drop(void)
 {
@@ -474,32 +477,60 @@ static void ring_drop(void)
     wr32(head + 4, 0);
     wr32(head + 8, ring.at);
     wr32(head + 12, 0);
-    ring.fill[ring.to] = plat_data_write(ring_off(ring.to) + ring.to_at, head, sizeof head) == 0
+    ring.fill[ring.to] = ring_write(ring_off(ring.to) + ring.to_at, head, sizeof head) == 0
         ? ring.to_at + used : RING_FULL;
     ring.to = -1;
+    ring.drop = 0;
 }
 
 static int er_slot = -1;
 static uint32_t er_k;
 
-/* Each write holds everything up, the render too, while the flash programs it (interrupts off). With many voices
- * playing there is little time to spare, and a page a frame then crackled and had the LEDs flicker. So the busier the
- * render, the smaller the pieces and the further apart, each begun as a block has just been rendered: the most time
- * there is until the next is due. 0: not in this frame. */
-static uint32_t ring_piece(void)
+/* Each write holds everything up, the render too, while the flash programs it (interrupts off). So one is only made when it is
+ * over before the next block is due: begun as a block has just been rendered (the most time there is), as big a piece as fits
+ * in what is left, by how long pieces of its size have taken on this flash. None fits: not in this frame, and with the render that
+ * busy all the time the save waits until it isn't, or the loop is stopped. The sound never waits for a save. */
+static volatile uint32_t blk_due;                /* when the next block is due (now24), as app_render has them come */
+static uint16_t ring_us[4] = {350, 450, 700, 1300};     /* a piece of 32, 64, 128 or 256 bytes, in us: as it was found, and so to say a guess */
+#define RING_SPARE 200u                          /* us kept over that */
+static uint32_t ring_room(uint32_t most)         /* the most bytes that fit now, 0 none; most: no more are wanted */
 {
-    static uint32_t rest;
-    uint32_t pk = load_pk, b = pf_blocks, t0 = plat_ticks24();
-    if (pk < 40u)
-        return RING_PAGE;
-    if (rest) {
-        rest--;
+#ifdef PLAT_HOST
+    return most;                                 /* (the simulator's flash takes no time, and its clock is the computer's) */
+#else
+    static uint32_t last;
+    uint32_t b = pf_blocks, t0 = plat_ticks24();
+    int32_t left;
+    int k, after = 0;
+    if (plat_ms() - last < 30u)                  /* (the LEDs' scan is held up too: not every frame) */
         return 0;
+    for (;;) {
+        left = (int32_t)(blk_due - now24()) / (int32_t)PLAT_TICKS_PER_US;
+        for (k = 3; k >= 0; k--)
+            if ((k == 0 || most > 16u << k) && left > (int32_t)(ring_us[k] + RING_SPARE)) {
+                if (!after && (32u << k) < most)
+                    break;                       /* (not all of it: more may fit right after the next block) */
+                last = plat_ms();
+                return most < 32u << k ? most : 32u << k;
+            }
+        if (after++)
+            return 0;
+        while (pf_blocks == b)
+            if (US(plat_ticks24() - t0) > 7000u)
+                return 0;
     }
-    rest = pk < 60u ? 2u : 3u;
-    while (pf_blocks == b && US(plat_ticks24() - t0) < 7000u)
-        ;
-    return pk < 60u ? RING_PAGE / 2u : RING_PAGE / 4u;
+#endif
+}
+
+static int ring_write(uint32_t off, const uint8_t *p, uint32_t n)      /* within a page; and how long it took, kept */
+{
+    uint32_t t0 = plat_ticks24(), us;
+    int k = n <= 32u ? 0 : n <= 64u ? 1 : n <= 128u ? 2 : 3, rc = plat_data_write(off, p, n);
+    us = US(plat_ticks24() - t0);
+    if (us > 4000u)
+        us = 4000u;
+    ring_us[k] = (uint16_t)(us > ring_us[k] ? us : ring_us[k] - (ring_us[k] - us) / 64u);
+    return rc;
 }
 
 /* every frame: a page of a save under way, or a save begun, or (stopped and silent) a slot erased */
@@ -507,11 +538,13 @@ static void ring_step(void)
 {
     int i;
     if (ring.to >= 0) {
-        uint32_t piece = ring_piece();
-        uint32_t off = ring_off(ring.to) + ring.to_at, n = ring.len - ring.at;
+        uint32_t off = ring_off(ring.to) + ring.to_at, n = ring.len - ring.at, piece = RING_PAGE - ring.at % RING_PAGE;
+        piece = ring_room(ring.drop || !n ? 16u : n < piece ? n : piece);
         if (!piece)
             return;
-        if (n) {
+        if (ring.drop)
+            ring_drop();
+        else if (n) {
             static uint8_t page[RING_PAGE];      /* (a page copied out first: what is written is what the CRC
                                                   * covers, even where the engine's bytes move meanwhile) */
             uint32_t k;
@@ -520,14 +553,14 @@ static void ring_step(void)
             for (k = 0; k < n; k++)
                 page[k] = ring.at + k < ring_n1 ? ring_src[ring.at + k] : ring_song[ring.at + k - ring_n1];
             ring.crc = crc32_run(ring.crc, page, n);
-            if (plat_data_write(off + RING_BODY + ring.at, page, n) != 0) {
+            if (ring_write(off + RING_BODY + ring.at, page, n) != 0) {
                 ring.at += n;                    /* (a failed write: given up, the save tried anew) */
-                ring_drop();
+                ring.drop = 1;
                 return;
             }
             ring.at += n;
             if (h1_loop_gen() != ring.gen)
-                ring_drop();                     /* (a take moved the events under it: given up, tried anew) */
+                ring.drop = 1;                   /* (a take moved the events under it: given up, tried anew) */
         } else {
             static uint8_t head[16];
             wr32(head, RING_MAGIC);
@@ -535,7 +568,7 @@ static void ring_step(void)
             wr32(head + 8, ring.len);
             wr32(head + 12, ~ring.crc);
             ring.fill[ring.to] = ring.to_at + RING_BODY + ring_pages(ring.len);
-            if (plat_data_write(off, head, sizeof head) == 0) {
+            if (ring_write(off, head, sizeof head) == 0) {
                 const uint8_t *h = plat_data(off);
                 if (h && rd32(h) == RING_MAGIC && rd32(h + 8) == ring.len
                     && crc32_of(h + RING_BODY, ring.len) == rd32(h + 12)) {
@@ -728,6 +761,11 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     float gain = (float)master_q12 * (1.0f / 4096.0f);
     uint32_t i, t0 = plat_ticks24(), us;
     render_t0 = now24();
+    {                                                       /* when the next is due: they come evenly, and one that began late */
+        uint32_t per = (uint32_t)((uint64_t)n * 24000000u / 44100u);    /* doesn't put off the one after it */
+        int32_t e = (int32_t)(render_t0 - blk_due);
+        blk_due = (e < 0 || e > (int32_t)per ? render_t0 : blk_due + (uint32_t)e / 64u) + per;
+    }
 #if PLAT_USB_CH >= 8
     uint32_t run = 0;
     int16_t *u = plat_usb_ch(0, &run);                      /* (NULL: nobody records) */

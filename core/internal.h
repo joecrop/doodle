@@ -149,6 +149,17 @@ extern LayPlaces lay_place;
 enum { PLACE_START, PLACE_NUDGE, PLACE_EVERY };   /* eng_post_place: what */
 void lay_zero(int i);
 uint32_t eng_step_layers(void);
+/* A step layer has a length of its own, in bars: it is in lay_len, where a take's ticks are never so few. at and every are
+ * as a take's: the bar it comes in on, and every so many bars, LAY_ONCE once in all of it, 0 over and over. */
+#define STEP_LAY(i) (lay_len[i] && lay_len[i] < 128u)
+enum { STEP_START, STEP_LENGTH, STEP_EVERY };
+int eng_step_len(int i);                         /* its bars, no more than there are steps for */
+int eng_step_most(void);                         /* the most bars there are steps for */
+int eng_step_span(void);                         /* the bars it all goes round in: the longest layer's, or the loop's */
+int eng_step_src(int i, int bar);                /* which of its own bars it plays in that one, -1 none */
+void eng_step_place(int i, int what, int v);     /* main loop */
+void eng_step_bars(int bars);                    /* main loop: BARS turned, for the instrument in hand's */
+void eng_step_sync(uint32_t lays);               /* main loop: BARS is the one in hand's; layers from before this get a length */
 int eng_step_own(int i);
 void eng_post_place(int lay, int what, int v);
 int eng_loop_moving(void);
@@ -160,6 +171,7 @@ int eng_loop_moving(void);
 extern uint8_t mv_now[NLAYER][NMV];              /* where each stands, 0..100 and 1 up; 0: no movement, as the layer is set */
 void eng_post_turn(int lay, int lane, int v, int was);
 void eng_moves_clear(int lay, int lanes);        /* those lanes' movement goes (a bit each); its volume stays where it began */
+void eng_moves_shift(int lay, int lane, int d);  /* a sound knob's whole movement up or down, as far as there is room */
 int eng_moves(int lay);                          /* main loop: its lanes with movement, a bit each */
 int eng_move_next(int i, int lay, int lane, int *tick, int *v, int *fresh);   /* its next step from event i on: the event after it, 0 none */
 int eng_move_hand(int *lay, int *lane);          /* a take has movement in it: the last knob turned */
@@ -510,6 +522,7 @@ int band_playing(int deck);                      /* 0 the drums' record, 1 the b
 f32 band_trim(int inst);
 int band_fresh(void);                            /* it has only just started, on no bar yet */
 int band_root(void);                             /* the pitch class its bass takes for the root, or -1 */
+int band_inst(int knob);                         /* the instrument KEYS has at 0..100 */
 int band_keys(int lay);                          /* the instrument its chords are played on: KEYS, or its layer's */
 int sound_inst(void);                            /* whose ENV, LFO and FX the pages turn: the instrument in hand, or BAND's KEYS */
 extern int page_own;                             /* (but BAND's own, while a state is read) */

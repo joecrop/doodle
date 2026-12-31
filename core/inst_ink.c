@@ -68,7 +68,26 @@ H1_RAM static void ink_render(Voice *v, const Blk *b, f32 *out, int n)
     if (algo == 6) drive *= 6.0f;
     if (algo == 6) thin *= 0.3f;
     svf_set(&f, cut, q, b->isr);
-    svf_set(&f2, 1250.0f, 4.0f, b->isr);         /* ERHU: the snakeskin */
+    if (algo == 3)
+        svf_set(&f2, 1250.0f, 4.0f, b->isr);     /* ERHU: the snakeskin */
+    if (algo == 0 || algo == 6) {                /* BRUSH and FUZZ: a loop of their own, all of it in registers */
+        f32 z0 = v->s[1], z1 = v->s[2], br = breath * 1.5f, og = 1.0f / (0.6f + 0.4f * drive);
+        uint32_t u = v->u[0];
+        for (i = 0; i < n; i++) {
+            f32 nz = noise_s(&u), x = saw_bl(pa, d), v3, v1, lo;
+            x1 = x;
+            x = softclip((x + br * nz) * drive) * og;
+            v3 = x - z1;
+            v1 = f.a1 * z0 + f.a2 * v3;
+            lo = z1 + f.a2 * z0 + f.a3 * v3;
+            z0 = 2.0f * v1 - z0;
+            z1 = 2.0f * lo - z1;
+            hp += (lo - hp) * 0.02f;
+            out[i] = (lo - hp * thin) * outg;
+            pa += d; if (pa >= 1.0f) pa -= 1.0f;
+        }
+        v->s[1] = z0; v->s[2] = z1; v->u[0] = u;
+    } else
 
     for (i = 0; i < n; i++) {
         f32 x, lo, bp, nz = noise_s(&v->u[0]);

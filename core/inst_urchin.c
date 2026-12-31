@@ -92,6 +92,19 @@ H1_RAM static void urchin_render(Voice *v, const Blk *b, f32 *out, int n)
     amp1 = a->adec > 0.0f ? exp2fx(-v->age * a->adec * B.along * (0.5f + 0.5f / ks)) : 1.0f;
     damp = (amp1 - amp) / (f32)n;
 
+    if (mode == 0 || mode > 4)                   /* the plain one, a loop of its own */
+        for (i = 0; i < n; i++) {
+            f32 ma = tsin(pa + fb * za), mb = tsin(pb + fb * zb);
+            za = 0.5f * (za + ma);
+            zb = 0.5f * (zb + mb);
+            out[i] = tsin(pc + (wa * ma + wb * mb) * I) * amp;
+            I += dI;
+            amp += damp;
+            pc += dc; if (pc >= 1.0f) pc -= 1.0f;
+            pa += da; if (pa >= 1.0f) pa -= 1.0f;
+            pb += db; if (pb >= 1.0f) pb -= 1.0f;
+        }
+    else
     for (i = 0; i < n; i++) {
         f32 ma = tsin(pa + fb * za), mb = tsin(pb + fb * zb), mod, o;
         za = 0.5f * (za + ma);

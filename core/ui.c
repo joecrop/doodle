@@ -409,7 +409,10 @@ static int lv_tap = -1, lv_twice;                /* the layer last tapped, and t
 enum { LV_MIX, LV_TRACKS, LV_MOVES };
 static int lv_tracks;                            /* SELECT: the mixer, TRACKS, where each layer is in the loop, or MOVES,
                                                   * one layer's recorded knobs */
-static int mvs_lay, mvs_pick, mvs_ask;           /* MOVES: its layer, the lane picked (NMV: all), and EDIT has asked */
+static int mvs_lay, mvs_pick, mvs_ask;           /* MOVES: its layer, the lane picked or last turned (NMV: all), and EDIT has asked */
+static int mvs_was;                              /* where that one stood before it was turned, */
+static uint32_t mvs_ms;                          /* and when it last was (0: not) */
+#define MVS_WAS_MS 1500u
 static uint32_t lv_steps;                        /* the layers that are the pattern's */
 
 static int mix_lay(void)                         /* the channel the knobs are on: a layer, or -1 what is played live (the
@@ -746,7 +749,7 @@ SMALL static APART void draw_slotview(void)
     if ((save || clr) && !slot_stopped())
         g_text(120.0f, 176.0f, clr ? "STOP TO CLEAR" : "STOP TO SAVE", 9.0f, 1.2f, 0.7f, 1);
     else if (save && !clr)
-        g_text(120.0f, 176.0f, "REC + KEY: CLEAR", 9.0f, 1.2f, 0.5f, 1);
+        g_text(120.0f, 176.0f, "+ REC + KEY: EMPTY IT", 9.0f, 1.4f, 0.9f, 1);
 }
 
 /* ---- tap tempo: EDIT held, the first key. TEMPO from the second tap: the last four gaps' mean, a gap over two
@@ -799,8 +802,11 @@ SMALL static APART int layview_key(int key, int down)
             mvs_ask = 0;
             if (lv_tracks == LV_MOVES) {         /* (there a tap only shows it) */
                 lv_key_fired = 1;
-                if (st.layer[k].part)
+                if (st.layer[k].part) {
+                    if (k != mvs_lay)
+                        mvs_ms = 0;
                     mvs_lay = k;
+                }
                 else
                     lv_toast(k, " EMPTY");
             }
@@ -838,10 +844,10 @@ SMALL static void mix_text(int pan, char *b)     /* "L 40", "C", "R 100" */
 /* TRACKS: START, the bar a layer's take is at; NUDGE, sixteenths off it; PLAYS, how often it comes round: once a loop,
  * every so many bars (the loop halved, and again, while the take fits), or over and over */
 static int trk_bars(void) { return imax(1, (int)(seq.lbars + 0.5f)); }
-static int trk_len(int k) { return imax(1, imin(trk_bars(), (lay_len[k] + seq_bar_ticks() / 2) / seq_bar_ticks())); }
+static int trk_len(int k) { return lv_steps >> k & 1u ? eng_step_len(k) : imax(1, imin(trk_bars(), (lay_len[k] + seq_bar_ticks() / 2) / seq_bar_ticks())); }
 SMALL static int trk_every(int k, int i, int *n)  /* the i-th of its PLAYS (n: how many there are), and with i < 0 which it is on */
 {
-    int l = trk_bars(), len = trk_len(k), e = lay_place.l[k].every, c = 0, at = 0, b;
+    int l = lv_steps >> k & 1u ? eng_step_span() : trk_bars(), len = trk_len(k), e = lay_place.l[k].every, c = 0, at = 0, b;
     if (e == 0 && len >= l)
         e = (int)LAY_ONCE;
     for (b = l; b > len; b = b & 1 ? 0 : b / 2) {
@@ -862,15 +868,15 @@ SMALL static int trk_every(int k, int i, int *n)  /* the i-th of its PLAYS (n: h
     *n = imax(1, c);
     return i < 0 ? at : (int)LAY_ONCE;
 }
-SMALL static int trk_can(void)                   /* the layer held is a take in the loop */
+static int trk_can(void)                         /* a layer is held */
 {
     int k = mix_lay();
-    return k >= 0 && st.layer[k].part && !(lv_steps >> k & 1u);
+    return k >= 0 && st.layer[k].part;
 }
 SMALL static APART const char *trk_knob(int i, int *v, int *max, const char **t)
 {
     static char b[12];
-    int k = mix_lay(), n = 1, e;
+    int k = mix_lay(), n = 1, e, step = k >= 0 && (lv_steps >> k & 1u);
     if (!trk_can() || (i > 2 && !eng_moves(k + 1)))
         return "";
     if (i > 2) {
@@ -882,8 +888,17 @@ SMALL static APART const char *trk_knob(int i, int *v, int *max, const char **t)
     *t = b;
     if (!i) {
         *v = lay_place.l[k].at;
-        *max = trk_bars() - 1;
+        *max = (step ? eng_step_span() : trk_bars()) - 1;
+        *v = imin(*v, *max);
         put_i(put_s(b, "BAR "), *v + 1);
+    } else if (i == 1 && step) {
+        e = trk_len(k);
+        for (*v = 0; 2 << *v <= e; ++*v)
+            ;
+        for (*max = 0; 2 << *max <= eng_step_most(); ++*max)
+            ;
+        put_s(put_i(b, e), e == 1 ? " BAR" : " BARS");
+        return "LENGTH";
     } else if (i == 1) {
         *v = lay_place.l[k].nudge + NUDGE_MAX;
         *max = 2 * NUDGE_MAX;
@@ -892,9 +907,9 @@ SMALL static APART const char *trk_knob(int i, int *v, int *max, const char **t)
         *v = trk_every(k, -1, &n);
         *max = n - 1;
         e = trk_every(k, *v, &n);
-        if (e == (int)LAY_ONCE)
+        if (e == (int)LAY_ONCE && !(step && n == 1))
             put_s(b, "ONCE");
-        else if (!e)
+        else if (!e || (step && n == 1))
             put_s(b, "REPEAT");
         else
             put_i(put_s(b, "EVERY "), e);
@@ -906,10 +921,6 @@ SMALL static APART void trk_turn(int i, int v)
 {
     int k = mix_lay(), was, max, d = 0;
     const char *t;
-    if (lv_tracks != LV_MOVES && k >= 0 && (lv_steps >> k & 1u)) {
-        toast("HOLD SEQ FOR STEPS", 0, 0, 0, -1);
-        return;
-    }
     if ((lv_tracks != LV_MOVES && !trk_can()) || !mix_knob(i, &was, &max, &t)[0])
         return;
     if (seq.loop_state == LOOP_REC || seq.loop_state == LOOP_DUB) {
@@ -926,7 +937,10 @@ SMALL static APART void trk_turn(int i, int v)
         return;
     }
     d = i == 2 ? trk_every(k, v, &max) : v - was + 128;
-    eng_post_place(k + 1, i, d);
+    if (lv_steps >> k & 1u)
+        eng_step_place(k, i, i == 2 ? d : i ? 1 << v : v);
+    else
+        eng_post_place(k + 1, i, d);
     mark_dirty();
 }
 
@@ -945,9 +959,54 @@ SMALL static int mvs_lane(int k, int at, int *n) /* the at-th of them, and with 
     *n = c;
     return first;
 }
+/* No key held, the four knobs are the layer's own sound: a still one is set, one that moves goes up or down whole. (A layer
+ * whose take is not over sounds as its instrument stands.) */
+static uint8_t *mvs_own(int k, int i)
+{
+    Layer *l = &st.layer[k];
+    return l->open ? &KNOBS(PART_INST(l->part), PART_ALGO(l->part))[i] : &l->knob[i];
+}
+static int mvs_band(int k, int i) { return i == 2 && PART_INST(st.layer[k].part) == I_BAND; }      /* (B-SIDE's KEYS: an instrument a click) */
+SMALL static int mvs_value(int k, int i)         /* 0..100: one that moves, where it begins */
+{
+    int t, v, f;
+    return eng_move_next(0, k + 1, i, &t, &v, &f) ? v : *mvs_own(k, i);
+}
+SMALL static APART void mvs_turn(int k, int i, int v)
+{
+    int was;
+    if (k < 0)
+        return;
+    was = mvs_value(k, i);
+    if (taking()) {
+        toast("STILL RECORDING", 0, 0, 0, -1);
+        return;
+    }
+    v = mvs_band(k, i) ? (iclamp(v, 0, 11) * 100 + 11) / 12 : iclamp(v, 0, 100);
+    if (i != mvs_pick || !mvs_ms || now - mvs_ms > MVS_WAS_MS)
+        mvs_was = was;
+    mvs_pick = i;
+    mvs_ms = now ? now : 1u;
+    if (eng_moves(k + 1) >> i & 1)
+        eng_moves_shift(k + 1, i, v - was);
+    else
+        *mvs_own(k, i) = (uint8_t)v;
+    mark_dirty();
+}
 SMALL static APART const char *mvs_knob(int i, int *v, int *max, const char **t)
 {
     int k = mix_lay(), n;
+    if (k >= 0 && lv_key < 0) {
+        *v = mvs_value(k, i);
+        *max = 100;
+        *t = 0;
+        if (mvs_band(k, i)) {
+            *t = insts[band_inst(*v)]->name;
+            *v = imin(*v * 12 / 100, 11);
+            *max = 11;
+        }
+        return mvs_name(k, i);
+    }
     if (k < 0 || !eng_moves(k + 1) || (i && i != 3))
         return "";
     if (i) {
@@ -966,7 +1025,7 @@ SMALL static APART int mvs_edit(void)            /* EDIT asks, and EDIT again cl
     int k = mix_lay(), n, lane;
     lv_used = lv_key_fired = 1;
     btn_fired[H1_BTN_EDIT] = 3;
-    if (k < 0 || !eng_moves(k + 1))
+    if (k < 0 || !eng_moves(k + 1) || (lv_key < 0 && mvs_ms && mvs_pick < NMV && !(eng_moves(k + 1) >> mvs_pick & 1)))
         toast("NO MOVES", 0, 0, 0, -1);
     else if (taking())
         toast("STILL RECORDING", 0, 0, 0, -1);
@@ -1011,6 +1070,10 @@ SMALL static APART void mix_turn(int i, int v)
     int k = mix_lay();
     lv_used = lv_key_fired = 1;
     mvs_ask = 0;
+    if (lv_tracks == LV_MOVES && lv_key < 0) {
+        mvs_turn(k, i, v);
+        return;
+    }
     if (lv_tracks == LV_MOVES && !i) {
         if (k >= 0) {
             int n;
@@ -1079,6 +1142,8 @@ static int trk_here(int i, f32 bar, f32 l)       /* the layer plays in that bar 
     f32 len = (f32)trk_len(i), at = (f32)lay_place.l[i].at + (f32)lay_place.l[i].nudge * 24.0f / (f32)seq_bar_ticks(), d;
     int e = lay_place.l[i].every;
     f32 per = e == (int)LAY_ONCE || (f32)e > l ? l : e ? (f32)e : len;
+    if (lv_steps >> i & 1u)
+        return 1;
     d = bar + 0.01f - at;
     return d - (f32)ifloor(d / per) * per < len;
 }
@@ -1160,15 +1225,18 @@ SMALL static APART void trk_row(int i, f32 y, f32 px, f32 view, f32 a)
     f32 l = maxf(1.0f, seq.lbars), len, per, at, r;
     int k, rec = st.layer[i].open;
     if (lv_steps >> i & 1u) {
-        int n = seq.nsteps, j, b;
-        f32 w = px * seq.pbars / (f32)n;
-        for (j = 0; j < n; j++)
-            for (b = 0; b < NSNOTE && st.steps[j][b]; b++)
-                if (st.step_lay[j][b] == i + 1) {
-                    for (r = 0.0f; r < view - 0.01f; r += seq.pbars)
-                        g_rect(TRK_X + px * r + w * (f32)j + 1.0f, y + 2.0f, maxf(1.0f, minf(w - 1.0f, 6.0f)), 8.0f, r > 0.0f ? 0.5f * a : a);
-                    break;
-                }
+        int n = seq.per_bar, j, b, s, own;
+        f32 w = px / (f32)n;
+        for (k = 0; k < (int)(view + 0.5f); k++) {
+            s = eng_step_src(i, k);
+            own = (k + 128 * eng_step_span() - lay_place.l[i].at) % eng_step_span() < eng_step_len(i);      /* (else it is a repeat) */
+            for (j = s * n; s >= 0 && j < imin(s * n + n, NSTEP); j++)
+                for (b = 0; b < NSNOTE && st.steps[j][b]; b++)
+                    if (st.step_lay[j][b] == i + 1) {
+                        g_rect(TRK_X + px * (f32)k + w * (f32)(j - s * n) + 1.0f, y + 2.0f, maxf(1.0f, minf(w - 1.0f, 6.0f)), 8.0f, own ? a : 0.5f * a);
+                        break;
+                    }
+        }
         return;
     }
     if (rec) {                                   /* the take being made, as far as it has got */
@@ -1266,13 +1334,9 @@ SMALL static APART void draw_tracks(void)
         g_text(6.0f, 171.0f, "LAYER", 9.0f, 1.3f, 0.6f, 0);
         g_text(16.0f + g_text_w("LAYER", 9.0f), 171.0f, b, 9.0f, 1.5f, 1.0f, 0);
         if (on) {
-            i = lv_steps >> k & 1u ? (int)(seq.pbars + 0.5f) : trk_len(k);
+            i = trk_len(k);
             put_s(put_i(b, i), i == 1 ? " BAR" : " BARS");
             g_text(234.0f, 171.0f, b, 9.0f, 1.3f, 0.6f, 2);
-        }
-        if (on && (lv_steps >> k & 1u)) {
-            g_text(120.0f, 190.0f, "A STEP PATTERN", 10.0f, 1.5f, 0.9f, 1);
-            g_text(120.0f, 206.0f, "HOLD SEQ TO EDIT IT", 9.0f, 1.4f, 0.6f, 1);
         }
         n = on && eng_moves(k + 1);
         for (i = 0; i < 3 + n; i++) {
@@ -1292,7 +1356,7 @@ SMALL static APART void draw_tracks(void)
 SMALL static APART void draw_moves(void)
 {
     f32 l = maxf(1.0f, seq.lbars), px = TRK_W / l, bt = (f32)seq_bar_ticks(), a, was, h;
-    int i, k = mix_lay(), x, v, max, n, has, off, pick, vol;
+    int i, k = mix_lay(), x, v, max, n, has, off, pick, vol, keys = lv_key >= 0, ghost = mvs_ms && now - mvs_ms < MVS_WAS_MS && !keys;
     char b[24];
     const char *t, *nm;
     Walk w;
@@ -1304,12 +1368,12 @@ SMALL static APART void draw_moves(void)
     has = eng_moves(k + 1);
     off = MOVES_OFF(k);
     vol = lay_vol(k, 0);
-    pick = mvs_lane(k, mvs_lane(k, -1, &n), &n);
+    pick = !keys && !mvs_ask && mvs_ms ? mvs_pick : mvs_lane(k, mvs_lane(k, -1, &n), &n);
     put_s(put_s(put_i(b, k + 1), " "), insts[PART_INST(st.layer[k].part)]->name);
     g_text(234.0f, 5.0f, b, 10.0f, 1.5f, 1.0f, 2);
     for (i = 0; i < NMV; i++) {
-        int sel = has >> i & 1 && (pick == i || pick == NMV);
-        a = !(has >> i & 1) ? 0.35f : off ? 0.4f : 1.0f;
+        int sel = keys || mvs_ask ? has >> i & 1 && (pick == i || pick == NMV) : pick == i && mvs_ms, gh = ghost && i == mvs_pick && i < 4 ? mvs_was - mvs_value(k, i) : 0;
+        a = !(has >> i & 1) ? (keys || i == MV_VOL ? 0.35f : 0.9f) : off && keys ? 0.4f : 1.0f;
         g_rect(TRK_X, 63.0f + 30.0f * (f32)i, TRK_W, 1.0f, 0.14f);
         if (sel) {
             g_rect(1.0f, 41.0f + 30.0f * (f32)i, 57.0f, 15.0f, 1.0f);
@@ -1319,8 +1383,13 @@ SMALL static APART void draw_moves(void)
         g_mode(G_MAX);
         if (!(has >> i & 1)) {
             h = MVS_Y(i, i == MV_VOL ? vol : st.layer[k].knob[i]);
-            for (x = 0; x < (int)TRK_W; x += 8)
-                g_rect(TRK_X + (f32)x + 2.0f, h, 3.0f, 1.0f, 0.4f);
+            if (i < 4)
+                h = MVS_Y(i, mvs_value(k, i));
+            for (x = 0; x < (int)TRK_W; x += 8) {
+                g_rect(TRK_X + (f32)x + 2.0f, h, sel ? 5.0f : 3.0f, sel ? 2.0f : 1.0f, sel ? 1.0f : 0.4f);
+                if (gh)
+                    g_rect(TRK_X + (f32)x + 2.0f, h - 0.22f * (f32)gh, 3.0f, 1.0f, 0.18f);
+            }
             continue;
         }
         walk_from(&w, k + 1, i, 0);
@@ -1331,7 +1400,9 @@ SMALL static APART void draw_moves(void)
                 continue;
             }
             h = MVS_Y(i, i == MV_VOL ? v * vol / 100 : v);
-            g_line(TRK_X + (f32)x, was < 0.0f ? h : was, TRK_X + (f32)x + 2.0f, h, sel ? 2.4f : 1.7f, a);
+            g_line(TRK_X + (f32)x, was < 0.0f ? h : was, TRK_X + (f32)x + 2.0f, h, sel ? 2.4f : 1.7f, off ? 0.4f : a);
+            if (gh)                              /* (where it was, for a moment) */
+                g_line(TRK_X + (f32)x, (was < 0.0f ? h : was) - 0.22f * (f32)gh, TRK_X + (f32)x + 2.0f, h - 0.22f * (f32)gh, 1.0f, 0.2f);
             was = h;
         }
     }
@@ -1341,6 +1412,17 @@ SMALL static APART void draw_moves(void)
         for (i = 0; i < NMV && !off; i++)
             if (has >> i & 1 && mv_now[k][i] && (i == MV_VOL || trk_here(k, seq.lat, l)))
                 g_disc(at, MVS_Y(i, i == MV_VOL ? lay_vol(k, 1) : mv_now[k][i] - 1), 3.4f, 1.0f);
+    }
+    if (!keys && !mvs_ask) {                     /* its sound */
+        for (i = 0; i < 4; i++) {
+            nm = mvs_knob(i, &v, &max, &t);
+            if (!t)
+                put_i(b, v);
+            g_text(30.0f + 60.0f * (f32)i, 190.0f, nm, 8.0f, 1.2f, i == pick && mvs_ms ? 1.0f : 0.6f, 1);
+            fit_text(30.0f + 60.0f * (f32)i, 203.0f, t ? t : b, 13.0f, 56.0f, 1.0f);
+        }
+        g_text(120.0f, 226.0f, has ? "HOLD ITS KEY: CLEAR MOVES" : "REC AND TURN A KNOB: MOVES", 8.0f, 1.1f, 0.5f, 1);
+        return;
     }
     if (!has || mvs_ask) {
         if (has)
@@ -2192,6 +2274,8 @@ SMALL static APART void set_param(int i, int v)
     if (page == PG_MIDI && i == OPT_CHAN)
         eng_mout3(0xB0u, 123u, 0u);              /* (what was sent on the old channel is let go there) */
     *q = (uint8_t)v;
+    if (page == PG_SEQ && i == 1 && st.seq[0] == SEQ_STEP && st.seq[6])
+        eng_step_bars(1 << imin(v, 6));          /* (the one in hand's: the others keep their length) */
     if (page == PG_KEYS && i == 3 && v != 1)
         eng_post(EV_UNLATCH, 0);
     if (page == PG_MIDI || page == PG_SETUP || page == PG_PLAY) {
@@ -2228,7 +2312,7 @@ SMALL void h1_encoder(int enc, int d)
         if (lv_play) {                           /* the layer view: the mixer, or TRACKS */
             lv_used = lv_key_fired = 1;
             if (lv_key >= 0)                     /* (a key held: MOVES opens on its layer) */
-                mvs_lay = lv_key;
+                mvs_lay = lv_key, mvs_ms = 0;
             mvs_ask = 0;
             lv_tracks = iclamp(lv_tracks + (d > 0 ? 1 : -1), LV_MIX, LV_MOVES);
         }
@@ -2948,6 +3032,8 @@ SMALL void ui_frame(uint32_t now_ms)
     chords_beat(vis.beat);
     i = seq.loop_state;
     eng_seq_info(&seq);
+    lv_steps = eng_step_layers();
+    eng_step_sync(lv_steps);
     if ((i == LOOP_REC || i == LOOP_DUB) && seq.loop_state == LOOP_PLAY && chords_live())
         chords_taken();                          /* (a progression recorded: the loop has it from here) */
     if (seq.write != seq_write_was) {
@@ -3042,7 +3128,6 @@ SMALL void ui_frame(uint32_t now_ms)
         draw_toast();
     }
     if (layview_on()) {
-        lv_steps = eng_step_layers();
         if (lv_tracks) {
             if (lv_tracks == LV_MOVES)
                 draw_moves();

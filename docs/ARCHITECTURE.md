@@ -154,8 +154,8 @@ UI shows as LOOP FULL. The saved loop is the header and those events as they lie
 little-endian, no copy), and the device keeps them in a ring of its own in the data area (app.c `ring_step`,
 0xC8000..0xDBFFF: four slots of five sectors, `h1_loop` / `h1_loop_load`). A store save would erase
 first, and an erase stalls the sound for about 50 ms, so a save is a record written into erased space,
-a 256-byte page a frame (every write stops the render while the flash programs, so with the render busy the pieces
-are smaller, further apart and begun just after a block: `ring_piece`), with a header page (magic `H1LR`, sequence, length, CRC-32) written last. That
+up to a 256-byte page a frame (every write stops the render while the flash programs, so one is only made when it is over
+before the next block is due, as big a piece as fits, by how long each size has taken: `ring_room`; with none fitting the save waits), with a header page (magic `H1LR`, sequence, length, CRC-32) written last. That
 happens as soon as no take is going in, while the loop plays (#39). A slot takes records one after
 another, page-aligned, so a loop that never stops has room for many saves, not one a slot (0.3.0's first
 builds lost the fourth take that way). The newest record whose header reads right is the loop. A save
@@ -231,6 +231,13 @@ began. `mv_take` puts them in as `EV_TURN` comes, `mv_close` settles them as the
 `mv_now`, which `lay_set` and `lay_gain` read. A lane with a step outside its layer's own length is the whole loop's (`mv_whole`):
 `lay_edit` moves it with the layer but does not repeat it. A layer's MOVES switch is a bit of `lay_place.rsv`.
 `eng_moves_clear` (the MOVES screen, `draw_moves`) takes whole lanes out in the audio code, not while a take records; a fade's first value goes back into the layer's level.
+With no key held that screen's knobs are the layer's own (`mvs_turn`): `Layer.knob` for a still one, and for one that moves `eng_moves_shift`, which adds the same to
+every step of it, in the audio code, no further than its highest or lowest allows.
+
+With LAYERS on every step layer has its own length: bars in `lay_len` (`STEP_LAY`; a take's ticks there are never under 128), and `lay_place`'s `at`
+and `every` as a take's. The pattern goes round in the longest (`step_bars`), and `step_fire` asks for each layer which of its own bars it is in
+(`eng_step_src`). BARS is the length of the one in hand: `eng_step_sync` sets it as the instrument changes, and gives layers saved before 0.12 the
+one length they had. `tests/steps.c`.
 
 With LAYERS on the step pattern and the loop run together: `block` runs `loop_tick`, then `step_tick`, which makes up what little
 the pattern has strayed from the loop in its bar (`step_stray`), and leaves the clicks and SONG to the loop. The pattern's voices are

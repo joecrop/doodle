@@ -85,20 +85,45 @@ H1_RAM static void knot_render(Voice *v, const Blk *b, f32 *out, int n)
         if (a->swell > 0.0f)
             amp[j] *= lerpf(1.0f, late * (1.0f + (f32)j * 0.3f), a->swell);
     }
-    for (i = 0; i < n; i++) {
-        f32 x0 = tsin(v->ph[0]), pm = x0 * warp, x = x0 * g0;
+    {                                            /* a pass a partial (as KOI's), and only those that are heard */
+        f32 pm[CTRL], p = v->ph[0];
+        for (i = 0; i < n; i++) {
+            f32 x0 = tsin(p);
+            pm[i] = x0 * warp;
+            out[i] = x0 * g0;
+            p += f; if (p >= 1.0f) p -= 1.0f;
+        }
+        v->ph[0] = p;
         for (j = 0; j < NPART; j++) {
-            x += amp[j] * tsin(v->ph[j + 1] + pm * (f32)(j + 1));
-            v->ph[j + 1] += d[j];
-            if (v->ph[j + 1] >= 1.0f) v->ph[j + 1] -= 1.0f;
+            f32 a0 = amp[j], dj = d[j], m = (f32)(j + 1);
+            p = v->ph[j + 1];
+            if (absf(a0) <= UNHEARD) {
+                v->ph[j + 1] = fractf(p + dj * (f32)n);
+                continue;
+            }
+            if (warp > 0.0f)
+                for (i = 0; i < n; i++) {
+                    out[i] += a0 * tsin(p + pm[i] * m);
+                    p += dj; if (p >= 1.0f) p -= 1.0f;
+                }
+            else
+                for (i = 0; i < n; i++) {
+                    out[i] += a0 * tsin(p);
+                    p += dj; if (p >= 1.0f) p -= 1.0f;
+                }
+            v->ph[j + 1] = p;
         }
         if (strike > 0.002f) {
-            x += strike * 0.35f * (0.3f + N.bloom) * noise_s(&v->u[0]);
-            strike *= 0.993f;
+            f32 sg = 0.35f * (0.3f + N.bloom);
+            uint32_t u = v->u[0];
+            for (i = 0; i < n && strike > 0.002f; i++) {
+                out[i] += strike * sg * noise_s(&u);
+                strike *= 0.993f;
+            }
+            v->u[0] = u;
         }
-        v->ph[0] += f;
-        if (v->ph[0] >= 1.0f) v->ph[0] -= 1.0f;
-        out[i] = x * 0.6f;
+        for (i = 0; i < n; i++)
+            out[i] *= 0.6f;
     }
     v->s[5] = strike;
     v->s[0] *= N.kd[0];                          /* each partial rings down at its own rate */

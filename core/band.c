@@ -203,14 +203,18 @@ f32 band_trim(int inst)                          /* a chord on it, as loud again
 int band_fresh(void) { return B.run && B.fresh; }
 int band_lay(void) { return B.lay; }
 int band_root(void) { return B.next ? (B.next - 1) % 12 : B.cue ? B.pc : -1; }
-int band_keys(int lay)
+int band_inst(int knob)
 {
     static const uint8_t KEYS[12] = {14, 0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11};     /* (insts[]'s order, MOCHI first and without the drums) */
+    return KEYS[iclamp(knob * 12 / 100, 0, 11)];
+}
+int band_keys(int lay)
+{
     f32 k[4], g;
     int a;
     if (!eng_band_as(lay, &a, k, &g))
         k[K_KEYS] = 0.0f;
-    return KEYS[iclamp((int)(k[K_KEYS] * 100.0f + 0.5f) * 12 / 100, 0, 11)];
+    return band_inst((int)(k[K_KEYS] * 100.0f + 0.5f));
 }
 f32 band_bar(void) { return B.pos; }
 /* where: ticks into the loop or the pattern, -1 with neither running */
