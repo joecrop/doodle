@@ -749,7 +749,7 @@ SMALL static APART void draw_slotview(void)
     if ((save || clr) && !slot_stopped())
         g_text(120.0f, 176.0f, clr ? "STOP TO CLEAR" : "STOP TO SAVE", 9.0f, 1.2f, 0.7f, 1);
     else if (save && !clr)
-        g_text(120.0f, 176.0f, "REC + KEY: CLEAR", 9.0f, 1.2f, 0.5f, 1);
+        g_text(120.0f, 176.0f, "+ REC + KEY: EMPTY IT", 9.0f, 1.4f, 0.9f, 1);
 }
 
 /* ---- tap tempo: EDIT held, the first key. TEMPO from the second tap: the last four gaps' mean, a gap over two

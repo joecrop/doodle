@@ -1,10 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.12.0
+
+Identity `FM-1_483001200`. It installs over 0.11.0, 0.10.0, 0.9.1, 0.9.0 and 0.8.0.
 
 **Change a track's sound after recording it.** On the MOVES screen (hold PLAY, SELECT to the right twice) KNOBS 1 to 4 are now the recorded
 layer's own sound knobs. A knob with recorded movement goes up or down whole and keeps its shape. What you play live and the other layers
 stay as they are. Picking and clearing movements is still there, with the layer's key held.
+
+**The guide says how to empty a slot:** SAVE + REC + its white key, with the sequencer stopped. The slots' own screen (SAVE held) says it more clearly too.
 
 **Each step pattern has its own length.** With LAYERS on, BARS is now for the instrument in hand only, and a shorter pattern repeats under a
 longer one. Before, setting BARS to 8 for a second instrument stretched the first one's bar out to 8 with silence. TRACKS has START, LENGTH and

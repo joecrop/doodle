@@ -91,7 +91,7 @@ int main(int argc, char **argv)
         two();
         snprintf(s, sizeof s, "i%02d", i);
         k = screens(s);
-        CHECK(k == (i == I_BAND ? 7 : i == 4 || i == 12 || i == 13 ? 7 : 6), "an instrument: its own, and the five all have");
+        CHECK(k == (i == I_BAND ? 8 : i == 4 || i == 12 || i == 13 ? 8 : 7), "an instrument: its own, and the five all have");
         home(); go(1600);
     }
     inst(1); go(1600);
