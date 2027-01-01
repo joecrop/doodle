@@ -183,6 +183,7 @@ python3 fm1_install.py doodle-1.0.1.fwsc</pre></div></li>
 </footer>
 <script>
 var I = [
+ ["MOCHI","#FF699C","Electric piano","Bark, Bell, Motion, Drive"],
  ["COZY","#FFAE8B","Lo-fi keys","Dust, Wow, Muffle, Sway"],
  ["KOI","#62DA8B","Handpan, kalimba, marimba","Mallet, Ripple, Linger, Sink"],
  ["TIDE","#83D2FF","Analog pad","Glow, Halo, Drift, Surge"],
@@ -197,7 +198,6 @@ var I = [
  ["TURBO","#EE61FF","80s synths","Chorus, Tape, Glare, Drive"],
  ["TILT","#FF9531","Electronic drums","Tune, Decay, Bounce, Bits"],
  ["PLUNK","#73AAC5","Gongs, bells, hand drums","Tune, Decay, Wind, Storm"],
- ["MOCHI","#FF699C","Electric piano","Bark, Bell, Motion, Drive"],
  ["B-SIDE","#00FFE2","Chords, drums and bass","Drums, Bass, Keys, Busy"]];
 var $ = function (i) { return document.getElementById(i); }, keys = $("keys"), still = matchMedia("(prefers-reduced-motion: reduce)");
 var now = -1, loaded = {};
@@ -226,9 +226,9 @@ I.forEach(function (d, k) {
 var TURN = 3000, turn = 0;
 function mine(k) { clearInterval(turn); turn = 0; document.querySelector(".about").setAttribute("aria-live", "polite"); pick(k); }
 function ready(k) { if (!loaded[k]) { var m = new Image(); m.onload = function () { loaded[k] = true; }; m.src = file(k) + ".webp"; } }
-pick(14);
+pick(0);
 if (!still.matches) {
-  ready(15);
+  ready(1);
   turn = setInterval(function () {
     if (document.hidden || keys.getBoundingClientRect().bottom < 0) return;   /* nobody is looking */
     pick((now + 1) % 16); ready((now + 1) % 16);
