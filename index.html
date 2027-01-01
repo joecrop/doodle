@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doodle for the FM-1</title>
+<meta property="og:title" content="Doodle for the FM-1">
+<meta property="og:description" content="Free firmware for the M-VAVE FM-1. 16 instruments, a looper, a step sequencer and a mixer.">
+<meta property="og:image" content="https://joecrop.github.io/doodle/img/hub-card.webp">
+<meta property="og:url" content="https://joecrop.github.io/doodle/">
+<meta name="description" content="Free firmware for the M-VAVE FM-1. 16 instruments, a looper, a step sequencer and a mixer.">
+<style>
+@font-face { font-family: Fredoka; src: url(fonts/fredoka.woff2) format("woff2"); font-weight: 400 600; font-display: swap; }
+@font-face { font-family: Figtree; src: url(fonts/figtree.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
+:root { --ink: #FF699C; --paper: #F3EFEA; --quiet: #B9B3AC; --edge: clamp(20px, 5vw, 72px); color-scheme: dark; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; background: #000; }
+body { margin: 0; background: #000; color: var(--paper); font: 400 1.125rem/1.55 Figtree, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p, ol, dl, dd { margin: 0; }
+h2 { font: 500 clamp(2rem, 4.4vw, 3.25rem)/1.05 Fredoka, sans-serif; letter-spacing: -.01em; text-wrap: balance; }
+p { max-width: 34em; text-wrap: pretty; }
+img { display: block; max-width: 100%; }
+a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1px; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+/* the top: the name, the screen, and the keyboard that changes it */
+.top { padding: clamp(20px, 3.5vw, 48px) var(--edge) 0; }
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 36vw, 480px); gap: clamp(28px, 6vw, 96px); align-items: center; max-width: 1280px; margin: 0 auto; }
+.logo { color: var(--ink); width: min(100%, 560px); height: auto; display: block; transition: color .25s; }
+.logo path { fill: none; stroke: currentColor; stroke-width: 15; stroke-linecap: round; stroke-dasharray: 1; animation: draw .5s calc(var(--n) * .2s) both ease-in-out; }
+@keyframes draw { from { stroke-dashoffset: 1; stroke-opacity: 0; } 1% { stroke-opacity: 1; } to { stroke-dashoffset: 0; } }
+.say { font-size: clamp(1.25rem, 1.9vw, 1.55rem); line-height: 1.4; margin-top: clamp(24px, 3vw, 40px); max-width: 23em; }
+.go { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.go a { font: 500 1.15rem/1 Fredoka, sans-serif; text-decoration: none; padding: 17px 26px; border-radius: 99px; border: 2px solid var(--ink); transition: background .25s, border-color .25s; }
+.go .first { background: var(--ink); color: #000; }
+.go a:hover { background: #fff; border-color: #fff; color: #000; }
+.screen img { width: 100%; aspect-ratio: 1; image-rendering: auto; }
+.about { display: grid; grid-template-columns: auto 1fr; gap: 4px 20px; align-items: baseline; max-width: 1280px; margin: clamp(20px, 3vw, 36px) auto 18px; min-height: 3.4em; }
+.about h2 { color: var(--ink); font-size: 2rem; transition: color .25s; }
+.about p { max-width: none; }
+.about .knobs { grid-column: 2; color: var(--quiet); }
+.keys { position: relative; display: grid; grid-template-columns: repeat(16, 1fr); gap: 3px; max-width: 1280px; margin: 0 auto; }
+.keys button { position: relative; height: 168px; border: 0; border-radius: 0 0 9px 9px; padding: 0 0 12px; background: var(--paper); color: #000; font: 600 .8rem/1 Figtree, sans-serif; cursor: pointer; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 9px; }
+.keys button::before { content: ""; width: 20px; height: 20px; border-radius: 50%; background: var(--c); border: 1.5px solid #000; }
+.keys button[aria-pressed=true] { background: var(--c); height: 162px; }
+.keys button[aria-pressed=true]::before { background: #000; }
+.keys button:hover:not([aria-pressed=true]) { background: #fff; }
+.keys button.sharp::after { content: ""; position: absolute; z-index: 2; top: 0; right: calc(-31% - 1.5px); width: 62%; height: 96px; background: #000; border-radius: 0 0 6px 6px; pointer-events: none; }
+
+/* the video */
+.video { padding: clamp(64px, 8vw, 120px) max(var(--edge), calc((100% - 1280px) / 2)) 0; }
+.video p { margin: 14px 0 26px; color: var(--quiet); }
+.video video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; background: #1d1a18; }
+
+/* what is new: each in the colour of its own screen */
+.new { padding: clamp(48px, 6vw, 88px) 0 0; }
+.fields { display: grid; grid-template-columns: repeat(12, 1fr); color: #000; }
+.field { background: var(--c); padding: clamp(28px, 4.5vw, 72px) var(--edge); display: grid; gap: clamp(22px, 3vw, 44px); align-items: center; }
+.field p { font-size: 1.125rem; margin-top: 14px; max-width: 30em; }
+.field .how { font-weight: 700; }
+.field img { background: #000; border-radius: 12px; width: 100%; aspect-ratio: 1; }
+.chords { grid-column: 1 / -1; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: clamp(28px, 6vw, 96px); padding-inline: max(var(--edge), calc((100% - 1280px) / 2)); }
+.chords h2 { font-size: clamp(3rem, 8.5vw, 7rem); line-height: .95; }
+.half { grid-column: span 6; align-content: start; }
+.half:nth-child(even) { padding-left: max(var(--edge), calc(100% - 640px)); }
+.half:nth-child(odd) { padding-right: max(var(--edge), calc(100% - 640px)); padding-left: clamp(28px, 5vw, 72px); }
+.half img { max-width: 420px; }
+
+/* installing */
+.install { padding: clamp(72px, 10vw, 140px) max(var(--edge), calc((100% - 1280px) / 2)); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: clamp(32px, 6vw, 96px); }
+.install .lead { margin-top: 18px; color: var(--quiet); }
+.install ol { min-width: 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 26px; }
+.install li { counter-increment: s; display: grid; grid-template-columns: 44px minmax(0, 1fr); }
+.install li::before { content: counter(s); font: 500 1.9rem/1 Fredoka, sans-serif; color: #FFAE8B; }
+pre { margin: 12px 0 0; padding: 16px 18px; background: #1d1a18; border-radius: 10px; overflow-x: auto; font: 400 .95rem/1.6 ui-monospace, Menlo, Consolas, monospace; }
+footer { background: #FFAE8B; color: #000; padding: clamp(44px, 6vw, 84px) max(var(--edge), calc((100% - 1280px) / 2)); display: grid; grid-template-columns: 1.3fr 1fr; gap: 40px clamp(32px, 6vw, 96px); }
+footer h2 { font-size: 1.7rem; margin-bottom: 12px; }
+footer .small { grid-column: 1 / -1; font-size: 1rem; max-width: none; }
+footer ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+
+@media (max-width: 820px) {
+  .stage { grid-template-columns: 1fr; gap: 24px; }
+  .screen { order: 2; } .screen img { max-width: 420px; margin: 0 auto; }
+  .about { grid-template-columns: 1fr; min-height: 8.4em; align-content: start; } .about .knobs { grid-column: 1; }
+  .keys { grid-template-columns: repeat(8, 1fr); gap: 14px 2px; }
+  .keys button { height: 112px; font-size: .66rem; padding-bottom: 9px; gap: 7px; } .keys button[aria-pressed=true] { height: 108px; }
+  .keys button::before { width: 14px; height: 14px; }
+  .keys button.sharp::after { height: 56px; } .keys button.sharp:nth-child(8)::after { display: none; }
+  .chords, .install, footer { grid-template-columns: minmax(0, 1fr); } .fields .half { grid-column: 1 / -1; padding-inline: var(--edge); }
+}
+@media (prefers-reduced-motion: reduce) { .logo path { animation: none; } html { scroll-behavior: auto; } * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="stage">
+    <div>
+      <h1><svg class="logo" viewBox="0 0 486 140" role="img" aria-label="Doodle">
+        <path pathLength="1" style="--n:0" d="M81.500 93A37 37 0 1 0 81.499 93.100M81.500 10V130"/>
+        <path pathLength="1" style="--n:1" d="M176.500 93A37 37 0 1 0 176.499 93.100"/>
+        <path pathLength="1" style="--n:2" d="M269.500 93A37 37 0 1 0 269.499 93.100"/>
+        <path pathLength="1" style="--n:3" d="M362.500 93A37 37 0 1 0 362.499 93.100M362.500 10V130"/>
+        <path pathLength="1" style="--n:4" d="M383.500 10V130"/>
+        <path pathLength="1" style="--n:5" d="M404.500 93H478.500A37 37 0 1 0 469.840 116.780"/>
+      </svg></h1>
+      <p class="say">Free firmware for the M-VAVE FM-1. 16 instruments, a looper, a step sequencer and a mixer.</p>
+      <div class="go"><a class="first" href="play.html">Try it</a><a href="#video">Watch</a><a href="#install">Install</a></div>
+    </div>
+    <div class="screen"><img id="pic" src="img/mochi.png" width="480" height="480" alt="MOCHI on the FM-1's screen"></div>
+  </div>
+  <div class="about"><h2 id="name">MOCHI</h2><p id="what"></p><p class="knobs" id="knobs"></p></div>
+  <div class="keys" id="keys" role="group" aria-label="Choose an instrument"></div>
+</header>
+
+<main>
+<section class="video" id="video">
+  <h2>Four songs</h2>
+  <p>Electric piano, jazz guitar, kalimba and 80s synths. 4 minutes. Played by a script in the browser version.</p>
+  <video controls playsinline preload="none" poster="video/poster.webp" src="video/doodle.mp4"></video>
+</section>
+
+<section class="new">
+  <div class="fields">
+    <article class="field chords" style="--c:#FFD25F">
+      <img src="img/chords.png" alt="A chord as four lines of water that break as waves on a beach" loading="lazy">
+      <div><h2>Chords</h2>
+        <p>White keys play chords. Black keys change them. 20 chord sets and 17 progressions.</p>
+        <p class="how">Hold ARP</p></div>
+    </article>
+    <article class="field half" style="--c:#00FFE2">
+      <img src="img/prog.png" alt="B-SIDE: two record players, the chord, and faders for drums and bass" loading="lazy">
+      <div><h2>B-SIDE</h2>
+        <p>Chords with drums and bass. 13 styles. Keeps playing while you solo on another instrument.</p>
+        <p class="how">PRESETS, last one</p></div>
+    </article>
+    <article class="field half" style="--c:#FF5FAF">
+      <img src="img/tracks.png" alt="TRACKS: a row for each layer along the loop" loading="lazy">
+      <div><h2>Tracks</h2>
+        <p>Move, nudge or repeat each recording in the loop.</p>
+        <p class="how">Hold PLAY, SELECT +1</p></div>
+    </article>
+    <article class="field half" style="--c:#83D2FF">
+      <img src="img/mixer.png" alt="The mixer: a fader for each layer" loading="lazy">
+      <div><h2>Mixer</h2>
+        <p>Volume, pan, reverb and echo per layer. Tap a key to mute, double tap to solo.</p>
+        <p class="how">Hold PLAY</p></div>
+    </article>
+    <article class="field half" style="--c:#C5FF4A">
+      <img src="img/moves.png" alt="MOVES: a layer's knobs as lines along the loop" loading="lazy">
+      <div><h2>Moves</h2>
+        <p>Records your knob turns.</p>
+        <p class="how">Hold PLAY, SELECT +2</p></div>
+    </article>
+  </div>
+</section>
+
+<section class="install" id="install">
+  <div>
+    <h2>Install</h2>
+    <p class="lead">Needs V15 or newer on the FM-1, and Python 3 on your computer.</p>
+    <p class="lead">Back up your presets first. Installing can erase them.</p>
+    <p class="lead">You can go back to the official firmware from <a href="https://thefirmwarehub.com/#official">The Firmware Hub</a>.</p>
+  </div>
+  <ol>
+    <li><div>Download the .fwsc file, fm1_install.py and fm1ports.py from the <a href="https://github.com/joecrop/doodle/releases/latest">latest release</a>. Put them in one folder.</div></li>
+    <li><div>Plug in the FM-1. Close your DAW.</div></li>
+    <li><div>In a terminal, in that folder:<pre>pip3 install mido python-rtmidi
+python3 fm1_install.py doodle-1.0.1.fwsc</pre></div></li>
+    <li><div>Don't unplug it until it restarts. Takes about a minute.</div></li>
+  </ol>
+</section>
+</main>
+
+<footer>
+  <div><h2>Credits</h2>
+    <p>Based on <a href="https://github.com/jakehandy/h1">h1 by Jake Handy</a> and <a href="https://github.com/Robert-K/h1">Robert Kossessa's fork</a>. Browser version: <a href="https://github.com/jakehandy/fm1-browser-simulator">Jake's simulator</a>.</p></div>
+  <div><h2>Links</h2>
+    <ul><li><a href="https://github.com/joecrop/doodle#hotkeys">Controls</a></li>
+    <li><a href="https://github.com/joecrop/doodle/blob/perf/CHANGELOG.md">Changelog</a></li>
+    <li><a href="https://github.com/joecrop/doodle/issues">Report a bug</a></li>
+    <li><a href="https://github.com/joecrop/doodle">Source (MIT)</a></li></ul></div>
+  <p class="small">No warranty. Not affiliated with M-VAVE. <a href="licenses.txt">Licences</a></p>
+</footer>
+<script>
+var I = [
+ ["COZY","#FFAE8B","Lo-fi keys","Dust, Wow, Muffle, Sway"],
+ ["KOI","#62DA8B","Handpan, kalimba, marimba","Mallet, Ripple, Linger, Sink"],
+ ["TIDE","#83D2FF","Analog pad","Glow, Halo, Drift, Surge"],
+ ["PIP","#C5FF4A","Chiptune","Shape, Wobble, Zap, Crunch"],
+ ["BONK","#B6B4B6","Drum kit","Tune, Decay, Punch, Dirt"],
+ ["URCHIN","#FF6342","FM","Ratio, Depth, Fuzz, Tail"],
+ ["TWANG","#FFC239","Plucked strings","Damp, Pick, Tone, Buzz"],
+ ["LAVA","#FF48A4","Wavefolder bass","Fold, Heat, Lean, Sub"],
+ ["KNOT","#A98BFF","Bells","Bloom, Ring, Twist, Warp"],
+ ["INK","#FFE6C5","Gliding lead","Slide, Shake, Press, Dry"],
+ ["BARD","#E9C374","Medieval instruments","Drone, Course, Bite, Age"],
+ ["TURBO","#EE61FF","80s synths","Chorus, Tape, Glare, Drive"],
+ ["TILT","#FF9531","Electronic drums","Tune, Decay, Bounce, Bits"],
+ ["PLUNK","#73AAC5","Gongs, bells, hand drums","Tune, Decay, Wind, Storm"],
+ ["MOCHI","#FF699C","Electric piano","Bark, Bell, Motion, Drive"],
+ ["B-SIDE","#00FFE2","Chords, drums and bass","Drums, Bass, Keys, Busy"]];
+var $ = function (i) { return document.getElementById(i); }, keys = $("keys"), still = matchMedia("(prefers-reduced-motion: reduce)");
+var now = -1, loaded = {};
+function file(k) { return "img/" + (I[k][0] === "B-SIDE" ? "band" : I[k][0].toLowerCase()); }
+function moving(k) {                          /* the still shows at once, and moves as soon as it can */
+  if (still.matches) return;
+  var show = function () { loaded[k] = true; if (now === k) $("pic").src = file(k) + ".webp"; };
+  if (loaded[k]) return show();
+  var m = new Image(); m.onload = show; m.src = file(k) + ".webp";
+}
+function pick(k) {
+  if (k === now) return;
+  now = k;
+  var d = I[k];
+  document.documentElement.style.setProperty("--ink", d[1]);
+  if (!loaded[k] || still.matches) $("pic").src = file(k) + ".png"; moving(k); $("pic").alt = d[0] + " on the FM-1's screen";
+  $("name").textContent = d[0]; $("what").textContent = d[2]; $("knobs").textContent = d[3];
+  [].forEach.call(keys.children, function (b, i) { b.setAttribute("aria-pressed", i === k); });
+}
+I.forEach(function (d, k) {
+  var b = document.createElement("button"); b.type = "button"; b.textContent = d[0]; b.style.setProperty("--c", d[1]);
+  if ([0,1,2,4,5,7,8,9,11,12,14].indexOf(k) >= 0) b.className = "sharp";
+  b.onclick = b.onfocus = function () { mine(k); }; b.onpointerenter = function (e) { if (e.pointerType === "mouse") mine(k); }; keys.appendChild(b);
+});
+/* by itself it goes from key to key, until somebody picks one */
+var TURN = 3000, turn = 0;
+function mine(k) { clearInterval(turn); turn = 0; document.querySelector(".about").setAttribute("aria-live", "polite"); pick(k); }
+function ready(k) { if (!loaded[k]) { var m = new Image(); m.onload = function () { loaded[k] = true; }; m.src = file(k) + ".webp"; } }
+pick(14);
+if (!still.matches) {
+  ready(15);
+  turn = setInterval(function () {
+    if (document.hidden || keys.getBoundingClientRect().bottom < 0) return;   /* nobody is looking */
+    pick((now + 1) % 16); ready((now + 1) % 16);
+  }, TURN);
+}
+addEventListener("load", function () { I.forEach(function (d, k) { new Image().src = file(k) + ".png"; }); });
+</script>
+</body>
+</html>
