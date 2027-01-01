@@ -921,6 +921,7 @@ typedef char lev_is_8_bytes[sizeof(LEv) == 8 && sizeof loop_mem == 12 + 8 * NLEV
 static volatile uint32_t loop_gen;               /* changes with what is recorded: the loop is saved when it moves */
 static volatile uint32_t loop_full;              /* counts the note-ons a full loop turned away (the UI says so) */
 static uint8_t rec_part[128], rec_lay[128];      /* where each note held in a take went in, for its note-off */
+static int8_t rec_shift[128];                    /* and how far SNAP moved it */
 static uint32_t rec_open[4];                     /* notes whose note-on went in and whose note-off has room kept */
 static int nopen;
 
@@ -1372,6 +1373,8 @@ static void chord_make_way(int note, int part, f32 t)
 }
 static int lev_end(int i);
 /* its note ends at t, and may have been moved to start later than that: then the end goes after it */
+static int dub_grows(void) { return loop_state == LOOP_DUB && free_dub && loop_len + free_base <= free_cap(); }   /* (a FREE take: the
+                                                  * loop's end is not the take's, and a note snapped onto it is the next bar's) */
 static f32 chord_end(int note, int part, f32 t, f32 q)
 {
     int i;
@@ -1382,8 +1385,28 @@ static f32 chord_end(int note, int part, f32 t, f32 q)
                 d += loop_len;
             if (d <= q) {
                 t += maxf(d + 6.0f, chord_shift);
-                return t >= loop_len ? t - loop_len : t;
+                return t >= loop_len && !dub_grows() ? t - loop_len : t;
             }
+        }
+    return t;
+}
+
+/* a note's end at t, SNAP having put its start later than it was struck, past its end maybe: as long as it was, up to
+ * a 1/16, and else where it was let go */
+static f32 snap_end(int note, int part, f32 t)
+{
+    int i;
+    for (i = nlev - 1; i >= 0; i--)
+        if ((lev[i].on & 0x81) == 0x81 && lev[i].note == note && lev[i].part == part && lev_end(i) == i) {
+            f32 at = (f32)lev[i].tick, by = (f32)rec_shift[note], held = t - at + by;
+            while (held < 0.0f)
+                held += loop_len;
+            while (held >= loop_len)
+                held -= loop_len;
+            if (held - by >= minf(held, 24.0f))
+                return t;
+            t = at + maxf(6.0f, minf(held, 24.0f));
+            return t >= loop_len && !dub_grows() ? t - loop_len : t;
         }
     return t;
 }
@@ -1433,7 +1456,7 @@ static APART void loop_record(int note, int on, int vel)
             chord_shift -= t;
         t = on ? 0.0f : 12.0f;
     }
-    if (on && t >= loop_len)
+    if (on && t >= loop_len && !dub_grows())
         t -= loop_len;
     if (on && t < 0.0f)
         t += loop_len;
@@ -1451,6 +1474,7 @@ static APART void loop_record(int note, int on, int vel)
         lay = !layers() ? 0 : chord_now == CH_AFTER ? chord_lay : layer_take();
         rec_part[note] = (uint8_t)part;
         rec_lay[note] = (uint8_t)lay;
+        rec_shift[note] = (int8_t)(q > 0.0f ? chord_shift : 0.0f);
     } else {
         part = rec_part[note] ? rec_part[note] : live_part();
         lay = layer_of(rec_lay[note], part);     /* (a note-on from an earlier take: its layer may be another's now) */
@@ -1464,7 +1488,8 @@ static APART void loop_record(int note, int on, int vel)
         chord_open[note >> 5] &= ~(1u << (note & 31));
         if (!on && q > 0.0f)
             t = chord_end(note, part, t, q);
-    }
+    } else if (!on && rec_shift[note] > 0)
+        t = snap_end(note, part, t);
     if (kept) {                                  /* (the room it kept is the room it takes) */
         rec_open[note >> 5] &= ~(1u << (note & 31));
         nopen--;
@@ -1825,7 +1850,8 @@ static void free_wrap(f32 len)
     int i;
     lev_wrap(len);
     loop_len = len;
-    loop_pos -= len;
+    while (loop_pos >= len)
+        loop_pos -= len;
     for (i = 0; i < 128; i++)                    /* (keys still down: their notes end here) */
         if (rec_open[i >> 5] >> (i & 31) & 1u)
             loop_record(i, 0, 0);
@@ -1838,9 +1864,30 @@ static void free_wrap(f32 len)
     layers_close();
     loop_gen++;
 }
+/* A FREE take ends with the last bar played in: is the one begun at from only the time it took to get to REC? Nothing struck
+ * in it (a 1/16 before it is the bar before's), and once half of it has gone by nothing held or turned past its first
+ * quarter, nor BAND playing on in the take. (A bar of rest at the end is what BARS is for.) */
+static APART int bar_spare(f32 from)
+{
+    f32 bt = (f32)seq_bar_ticks();
+    int i, half = loop_pos - from >= 0.5f * bt, in, band = half && band_running();
+    if (half && nopen)
+        return 0;
+    for (i = nlev - 1; i >= 0 && (band || (f32)lev[i].tick > from - 24.0f); i--) {
+        in = loop_state == LOOP_REC || (lev[i].rsv & (TAKE_TAG | MOVE_TAG));
+        if (in && band && PART_INST(lev[i].part) == I_BAND)
+            return 0;
+        if (in && (f32)lev[i].tick > from - 24.0f && ((!IS_MOVE(&lev[i]) && (lev[i].on & 1)) || (half && (f32)lev[i].tick > from + 0.25f * bt)))
+            return 0;
+    }
+    return 1;
+}
 static APART void free_end(void)
 {
-    f32 bt = (f32)seq_bar_ticks(), len = (f32)imax(1, ifloor(loop_pos / bt + 0.5f)) * bt;
+    f32 bt = (f32)seq_bar_ticks(), n = maxf(loop_pos, 0.0f) / bt, len = (f32)ifloor(n + 0.5f);
+    while (len > 1.0f && bar_spare((len - 1.0f) * bt))
+        len -= 1.0f;
+    len = maxf(1.0f, len) * bt;
     free_take = 0;
     if (loop_pos < len) {
         lev_wrap(len);                           /* (SNAP put a note just short of the line onto it: the start's) */
@@ -1854,9 +1901,10 @@ static APART void free_end(void)
 /* FREE over a loop: as the take comes to the loop's end the loop is repeated out by its old length (the layers
  * under it, not the take), so the take goes on over it; REC ends it at the nearest of those ends. Ended before
  * the first, it is an overdub like any other. */
+static void lev_sort(void);
 static void dub_extend(void)
 {
-    int n0 = nlev, i;
+    int n0 = nlev, i, past = n0 && (f32)lev[n0 - 1].tick >= loop_len;    /* (a note of the take is there already) */
     f32 from = loop_len - free_base;
     if (from <= 0.0f)
         lay_len_keep(loop_len);
@@ -1874,6 +1922,8 @@ static void dub_extend(void)
         }
     loop_len += free_base;
     loop_gen++;
+    if (past)
+        lev_sort();
 }
 /* the events in order of tick, a note-off before a note-on of the same tick: after a take's notes were moved */
 static void lev_sort(void)
@@ -2255,11 +2305,11 @@ int eng_move_hand(int *lay, int *lane)
 }
 
 /* The take's length: from the bar its first note is in (an eighth before a bar line is that bar's), the whole
- * bars to REC (pressed up to a quarter of a bar late, those before it; up to a half, with nothing played in it). */
+ * bars to REC (pressed up to a quarter of a bar late, those before it), less those at the end with nothing played in them (bar_spare). */
 static f32 dub_len(f32 *start)
 {
     f32 bt = (f32)seq_bar_ticks(), lb = free_base / bt, n;
-    int i, r;
+    int r;
     *start = free_first < 0.0f ? 0.0f : bar_of(free_first);
     if (free_first < 0.0f)
         return free_base;
@@ -2267,13 +2317,8 @@ static f32 dub_len(f32 *start)
     if (absf(lb - (f32)(int)(lb + 0.5f)) > 0.01f)    /* (a loop of another meter: whole ones of it) */
         return (f32)imax(1, ifloor(n / lb + 0.5f)) * free_base;
     r = imax(1, -ifloor(0.25f - n));
-    if (r > 1 && n - (f32)(r - 1) < 0.5f) {
-        for (i = 0; i < nlev; i++)
-            if ((lev[i].rsv & TAKE_TAG) && (lev[i].on & 1) && (f32)lev[i].tick >= *start + (f32)(r - 1) * bt - PICKUP)
-                break;
-        if (i == nlev)
-            r--;
-    }
+    while (r > 1 && bar_spare(*start + (f32)(r - 1) * bt))
+        r--;
     return minf((f32)r * bt, maxf(free_base, free_cap()));
 }
 

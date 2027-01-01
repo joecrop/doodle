@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.13.1
+
+Identity `FM-1_483001301`. It installs over 0.13.0, 0.12.0, 0.11.0, 0.10.0, 0.9.1, 0.9.0 and 0.8.0.
+
+**Fixed: bars of a FREE take fell on top of each other.** Over a shorter loop or pattern, a note played a little early that SNAP put on the
+next bar's first beat was recorded in the first bar instead. It goes into its own bar now.
+
+**Fixed: a short note played early could ring on round the loop.** SNAP moved its start past its end. It keeps its length now, up to a 1/16.
+
+**A FREE take ends with the last bar you played in**, however late REC comes. Before, REC half a bar late (about a second at 130 BPM) added an
+empty bar. For a rest at the end of a loop, set BARS to its length. A last note on the off-beat no longer counts as the next bar's.
+
 ## 0.13.0
 
 Identity `FM-1_483001300`. It installs over 0.12.0, 0.11.0, 0.10.0, 0.9.1, 0.9.0 and 0.8.0.

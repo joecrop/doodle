@@ -366,7 +366,8 @@ The SEQ page's top line scrolls through the sequencer hotkeys and shows which wa
 **BARS FREE** (below 1, and where BARS starts) leaves a new loop's length to you. REC arms, your first note starts the take,
 and REC again ends it: the loop is the nearest whole number of bars, one at least. Press it a little
 late, on the next bar's first beat, and what you played after the line becomes the loop's start;
-press it a little early and the take records on up to the line. PLAY ends it the same way and stops.
+press it a little early and the take records on up to the line. It ends with the last bar you played in, however late
+REC comes: empty bars at the end are left out. For a rest at the end, set BARS to the length you want. PLAY ends it the same way and stops.
 While it goes the line along the bottom fills once a bar and the bars so far are counted by the REC dot.
 With the metronome on (hold GLO: CLICK REC or ON) it counts while REC is armed, and the take starts on its bar. A take nobody
 ends stops at 128 bars.
