@@ -221,7 +221,7 @@ static void input(void)
     panel.keys_tap = panel.buttons_tap = 0;
     for (k = 0; k < NKEY; k++)
         if ((keys ^ keys_was) >> k & 1u)
-            h1_key((int)k, (int)(keys >> k & 1u));
+            h1_key_vel((int)k, (int)(keys >> k & 1u), panel.key_vel[k]);      /* (0: the host doesn't say, and it is 127) */
     for (k = 0; k < NB; k++)
         if ((btn ^ btn_was) >> k & 1u)
             h1_button((int)k, (int)(btn >> k & 1u));     /* the labels and H1_BTN_* are the same order */

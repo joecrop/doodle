@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1
+
+Identity `FM-1_483010001`. It installs over every earlier release: 1.0.0 back to 0.8.0.
+
+**Fixed in the browser version: how hard a key is played counts.** `dist/doodle.rfm1` played every key at full velocity. Keys are
+soft or loud there now, as they are on the FM-1, where nothing changes.
+
 ## 1.0.0
 
 Identity `FM-1_483010000`. It installs over every earlier release: 0.13.0 back to 0.8.0.
