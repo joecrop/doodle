@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include "plat.h"
 
-#define APP_NAME "h1"
+#define APP_NAME "Doodle"
 #define APP_GAIN(m) app_gain(m)          /* MASTER after the USB recording's tap: h1's curve, MAX VOL and the held volume */
 uint32_t app_gain(uint32_t m);
 #define APP_SPLASH                       /* no paper splash: the screen stays the bezel's black until the */

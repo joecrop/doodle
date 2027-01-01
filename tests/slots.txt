@@ -1,6 +1,6 @@
 # Slots in the flash (app.c's slot_put and slot_get): SAVE + a white key stores the loop, its song and the state, SEL +
 # one loads it, and the ring then keeps what was loaded through a power-off. Run by tests/run_tests.sh in fm1-base's
-# host simulator: ./build.sh --host, then app/build/host/h1_host tests/slots.txt app/build/host
+# host simulator: ./build.sh --host, then app/build/host/doodle_host tests/slots.txt app/build/host
 wait 600
 # KEY VEL 127: the simulator's keys have no sensing behind them, which TOUCH would wait for
 tap SEQ

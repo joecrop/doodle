@@ -1,12 +1,12 @@
 # Release checklist
 
-What has to be true before a `vX.Y.Z` tag is pushed and h1 is submitted to
+What has to be true before a `vX.Y.Z` tag is pushed and Doodle is submitted to
 [The Firmware Hub](https://thefirmwarehub.com/submit/). The Hub lists a firmware only when it has
 been installed on a real FM-1 from V15 and from another firmware, and left again.
 
 Tick a box only after doing it on hardware.
 
-Done so far (2026-11-18, one unit bought November 2026): section 1, with the development build of
+Done so far, as upstream h1 (2026-11-18, one unit bought November 2026): section 1, with the development build of
 commit `037ed8a` installed from official V15 by `fm1_install.py`. The FM-1 answered `FM-1_015`
 before and `FM-1_48100` after, restarted by itself, the port is named `h1 FM-1`, and the
 screen reader's channel reported COZY and ORBIT. No crash was recorded.
@@ -31,7 +31,7 @@ below because the route differs:
       slot, and the pool and `.data`/`.bss` have to fit RAM (see "RAM on the device" in
       [ARCHITECTURE.md](ARCHITECTURE.md)). The build refuses when they don't.
 - [ ] Get the package to test: Actions, **Build and attest firmware**, **Run workflow** on that
-      commit, then download the run's `packages` artifact. That is `h1.fwsc`, a development build
+      commit, then download the run's `packages` artifact. That is `doodle.fwsc`, a development build
       with identity `FM-1_48300`.
 - [ ] Type `FM-1_483` into the identity checker on the
       [Hub's submit page](https://thefirmwarehub.com/submit/) and confirm no other firmware uses
@@ -44,10 +44,10 @@ below because the route differs:
 ## 1. Install from stock V15
 
 - [x] Start from official V15 (the Hub's **Back to official V15** puts it there).
-- [x] Install `h1.fwsc`: `python3 base/tools/fm1_install.py h1.fwsc`. It finishes without an error
-      and the FM-1 restarts into h1 (COZY comes up).
+- [x] Install `doodle.fwsc`: `python3 base/tools/fm1_install.py doodle.fwsc`. It finishes without an error
+      and the FM-1 restarts into Doodle (COZY comes up).
 - [ ] `python3 base/tools/fm1_install.py --info` answers `FM-1_48300`.
-- [x] The computer shows the USB device as `h1 FM-1`.
+- [x] The computer shows the USB device as `Doodle FM-1`.
 
 ## 2. It works
 
@@ -110,24 +110,24 @@ below because the route differs:
 - [ ] Writing steps, eight keys held together land on one step, and it plays all eight.
 - [ ] Leave it running for thirty minutes. No freeze, no SAFE MODE.
 
-## 3. Leave h1 again
+## 3. Leave Doodle again
 
-- [ ] From h1, install official V15 (the Hub's **Back to official V15**). The FM-1 runs stock
+- [ ] From Doodle, install official V15 (the Hub's **Back to official V15**). The FM-1 runs stock
       again and still works.
-- [ ] From h1, install another custom firmware from the Hub. It starts.
+- [ ] From Doodle, install another custom firmware from the Hub. It starts.
 
 ## 4. Install from another firmware
 
-- [ ] From that other custom firmware, install `h1.fwsc` again. It starts, and `--info` answers
+- [ ] From that other custom firmware, install `doodle.fwsc` again. It starts, and `--info` answers
       `FM-1_48300`.
-- [ ] Install `h1.fwsc` over h1 itself (an update). Settings are kept.
+- [ ] Install `doodle.fwsc` over Doodle itself (an update). Settings are kept.
 
 ## 5. A newer-flash unit
 
 The FM-1s sold since autumn 2026 carry a UC25HQ80 flash (JEDEC `0xB36014`) in place of the Puya
 P25Q80 (`0x856014`). A firmware that only knows the Puya can't save or update on them.
 
-- [ ] Do sections 1, 3 and 4 on a newer unit. h1 doesn't report the flash ID over USB, so the test
+- [ ] Do sections 1, 3 and 4 on a newer unit. Doodle doesn't report the flash ID over USB, so the test
       is the next line: on a chip a firmware doesn't know, settings are gone after a power cycle.
 - [ ] On that unit, settings survive a power cycle (this is the part that fails on a firmware that
       doesn't know the chip).
@@ -137,19 +137,19 @@ P25Q80 (`0x856014`). A firmware that only knows the Puya can't save or update on
 ## 6. Recovery
 
 - [ ] Hold REC while switching on: the FM-1 enters the chip's update mode, and switching off and
-      on again starts h1 normally.
+      on again starts Doodle normally.
 
 ## 7. Release
 
 - [ ] Remove the "Status: no release yet" note from the README's Install section.
 - [ ] Add the repository topics: `m-vave`, `fm-1`, `firmware`, `synthesizer`.
 - [ ] Before the tag, on the commit to be tagged: `tools/build_rfm1.sh X.Y.Z` (the browser simulator's
-      `dist/h1.rfm1`), and `python3 tools/hub_card.py` when an instrument came or went. Commit both.
+      `dist/doodle.rfm1`), and `python3 tools/hub_card.py` when an instrument came or went. Commit both.
       The release workflow refuses a tag whose version differs from `CHANGELOG.md`'s top section or
-      from `dist/h1.rfm1`'s (0.2.2 went out with the simulator still on 0.2.1, #46).
+      from `dist/doodle.rfm1`'s (0.2.2 went out with the simulator still on 0.2.1, #46).
 - [ ] Merge to `main`. `fmhub.json` has to be in the root of the default branch.
-- [ ] Tag: `git tag vX.Y.Z && git push origin vX.Y.Z` (the `v` and three numbers: `v0.3.0`). The workflow builds `h1-X.Y.Z.fwsc`
+- [ ] Tag: `git tag vX.Y.Z && git push origin vX.Y.Z` (the `v` and three numbers: `v0.3.0`). The workflow builds `doodle-X.Y.Z.fwsc`
       (identity `FM-1_483XXYYZZ`: v0.6.0 is `FM-1_483000600`), tests, attests and publishes the
       release.
-- [ ] Install the released `h1-X.Y.Z.fwsc` once on the FM-1, as a last check of the exact file.
+- [ ] Install the released `doodle-X.Y.Z.fwsc` once on the FM-1, as a last check of the exact file.
 - [ ] Submit at [thefirmwarehub.com/submit](https://thefirmwarehub.com/submit/).

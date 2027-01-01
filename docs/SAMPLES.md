@@ -1,4 +1,4 @@
-# The recordings in h1
+# The recordings in Doodle
 
 BARD, TWANG and PLUNK are built on recordings of real instruments. Every one of them is CC0: the people
 who made them gave them to the public domain, so they can be used in anything, sold or not, with no

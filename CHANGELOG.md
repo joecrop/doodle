@@ -1,8 +1,15 @@
 # Changelog
 
+## 1.0.0
+
+Identity `FM-1_483010000`. It installs over every earlier release: 0.13.0 back to 0.8.0.
+
+**This firmware is called Doodle now.** It was h1 (joecrop fork), and it is still built on h1 by Jake Handy and Robert Kossessa's fork of it.
+The FM-1 shows up on a computer as `Doodle FM-1`, so a DAW may ask you to pick it again. Loops, slots and settings are kept.
+
 ## 0.13.1
 
-Identity `FM-1_483001301`. It installs over 0.13.0, 0.12.0, 0.11.0, 0.10.0, 0.9.1, 0.9.0 and 0.8.0.
+Not released on its own: it is part of 1.0.0. Identity `FM-1_483001301`. It installs over 0.13.0, 0.12.0, 0.11.0, 0.10.0, 0.9.1, 0.9.0 and 0.8.0.
 
 **Fixed: bars of a FREE take fell on top of each other.** Over a shorter loop or pattern, a note played a little early that SNAP put on the
 next bar's first beat was recorded in the first bar instead. It goes into its own bar now.
@@ -161,7 +168,7 @@ PLAY starts and stops both, and each has its own BARS. The first loop take over 
 
 ## 0.6.0
 
-Identity `FM-1_483000600`. The first release of the joecrop fork, from github.com/joecrop/h1, on its own
+Identity `FM-1_483000600`. The first release of the joecrop fork, from github.com/joecrop/doodle, on its own
 identity: Robert-K's fork is `FM-1_482` and upstream h1 `FM-1_481`. It installs over either, and over any other
 firmware.
 
