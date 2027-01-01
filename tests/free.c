@@ -138,14 +138,16 @@ int main(void)
     /* ---- REC short of the bar line: the take records on up to it ---- */
     tap(H1_BTN_REC);
     note(0, 100);
-    go(BAR * 2 - 100 - 300);                     /* 1.85 bars */
+    go(BAR + 400);
+    note(2, 100);                                /* (each take here is played in to its last bar: it ends with that) */
+    go(BAR - 500 - 300 - 100);                   /* 1.85 bars */
     tap(H1_BTN_REC);
     CHECK(eng_loop_taking() && loop_ticks() == 2u * 384u, "REC at 1.85 bars: 2 bars, still recording");
     note(5, 50);                                 /* before the line: in the take */
     go(400);
     CHECK(!eng_loop_taking() && playing(), "at the line the take ends and the loop plays");
     at = on_at(NT(5), &n);
-    CHECK(at > 700 && at < 768 && n == 2, "a note played after REC, before the line, recorded");
+    CHECK(at > 700 && at < 768 && n == 3, "a note played after REC, before the line, recorded");
     tap(H1_BTN_PLAY);
     go(200);
     clear();
@@ -164,23 +166,26 @@ int main(void)
     /* ---- PLAY ends it too, stopped ---- */
     tap(H1_BTN_REC);
     note(0, 100);
-    go(BAR * 4 - 100 - 200);                     /* 3.9 bars */
+    go(BAR * 3 + 400);
+    note(6, 100);
+    go(BAR - 500 - 200 - 100);                   /* 3.9 bars */
     tap(H1_BTN_PLAY);
     go(100);
     CHECK(loop_ticks() == 4u * 384u && eng_loop_quiet(), "PLAY at 3.9 bars: a 4-bar loop, stopped");
 
-    /* ---- over the loop, 1.6 bars from the bar of its first note: 2 bars, on up to them, once in the 4 ---- */
+    /* ---- over the loop, 1.8 bars from the bar of its first note: 2 bars, on up to them, once in the 4 ---- */
     tap(H1_BTN_PLAY);
     go(BAR / 2);
     tap(H1_BTN_REC);
     note(7, 100);                                /* 0.55 bars: the take is from bar 0 */
-    go(BAR);
-    tap(H1_BTN_REC);                             /* 1.6 */
+    go(BAR + BAR / 5);
+    note(7, 60);                                 /* (played in, or it would be left out) */
+    tap(H1_BTN_REC);                             /* 1.8 */
     go(50);
     CHECK(eng_loop_taking(), "short of 2 bars: recording on");
     go(BAR / 2);
     CHECK(!eng_loop_taking() && playing() && loop_ticks() == 4u * 384u, "then a 4-bar loop, playing");
-    CHECK(count_of(NT(7)) == 1 && ordered(), "the 2-bar take once in it");
+    CHECK(count_of(NT(7)) == 2 && ordered(), "the 2-bar take once in it");
 
     /* ---- past the loop's end: the loop repeated out under the take, ended at the nearest end ---- */
     tap(H1_BTN_PLAY);
@@ -190,7 +195,9 @@ int main(void)
     note(1, 100);                                /* the take is from bar 0 */
     go(11000 - 640);
     note(9, 100);                                /* 5.5 bars: over the loop's repeat */
-    go(16200 - 11100);
+    go(15100 - 11100);
+    note(10, 100);                               /* 7.55 */
+    go(16200 - 15200);
     eng_seq_info(&si);
     CHECK(si.free_bars == 9, "the screen counts the bars of a FREE overdub");
     tap(H1_BTN_REC);                             /* 8.1 bars */
@@ -199,7 +206,7 @@ int main(void)
     at = on_at(NT(9), 0);
     CHECK(at > 2100 - 20 && at < 2112 + 20, "the take's note where it was played");
     if (!(at > 2080 && at < 2132)) printf("  at %d\n", at);
-    CHECK(count_of(NT(0)) == 2 && count_of(NT(7)) == 2 && count_of(NT(1)) == 1, "the layers under it twice: the loop repeated out");
+    CHECK(count_of(NT(0)) == 2 && count_of(NT(7)) == 4 && count_of(NT(1)) == 1, "the layers under it twice: the loop repeated out");
     CHECK(ordered(), "the loop's notes in order of tick");
 
     /* ---- 2 bars over 8, REC just past them: once, where they were played ---- */
@@ -229,9 +236,10 @@ int main(void)
     go(460);
     tap(H1_BTN_REC);
     note(3, 100);
-    go(31000 - 640);                             /* 15.5 bars over 8 */
+    go(31400 - 640);
+    note(3, 200);                                /* 15.8 bars over 8 */
     tap(H1_BTN_REC);
-    CHECK(eng_loop_taking() && loop_ticks() == 16u * 384u, "REC at 15.5 bars over 8: 16, still recording");
+    CHECK(eng_loop_taking() && loop_ticks() == 16u * 384u, "REC at 15.8 bars over 8: 16, still recording");
     note(11, 100);
     go(1500);
     CHECK(!eng_loop_taking() && playing() && loop_ticks() == 16u * 384u, "at its end the take ends and it plays");
@@ -277,6 +285,82 @@ int main(void)
     st.seq[3] = 0;
     tap(H1_BTN_PLAY);
     go(200);
+
+    /* ---- over a bar of steps, the loop growing a bar at a time: a note struck early goes to the bar it snaps to ---- */
+    { int k, m, d, len; f32 l;
+      for (m = 0; m < 12; m++) {                 /* SNAP 1/16, 1/8, 1/4; 10 ticks early (1/4: 30); short and long */
+        int early = m / 4 == 2 ? 30 : 10, lens[2] = {60, 600}, at[4], n;
+        len = lens[m & 1];
+        h1_init(44100); go(100); st.glo[0] = 120; st.seq[4] = 0; st.seq[5] = CLICK_OFF; st.seq[6] = 1; st.seq[1] = 0;
+        h1_control_set(H1_ENC_PRESET, 3); go(100); h1_button(H1_BTN_SEQ, 1); go(700); h1_button(H1_BTN_SEQ, 0); go(100); st.seq[1] = 0;
+        tap(H1_BTN_REC); note(7, 30); go(40); tap(H1_BTN_REC); h1_button(H1_BTN_PLAY, 1); h1_button(H1_BTN_PLAY, 0); go(200);
+        h1_control_set(H1_ENC_PRESET, m & 2 ? 10 : 1); go(100); h1_button(H1_BTN_SEQ, 1); go(700); h1_button(H1_BTN_SEQ, 0);
+        st.seq[1] = BARS_FREE; st.seq[3] = (uint8_t)(1 + m / 4); go(20);
+#define HERE() (eng_seq_info(&si), l = (si.loop_state >= LOOP_REC ? si.lat : si.pat) * 384.0f, l -= 384.0f * (f32)(int)(l / 384.0f))
+        for (d = 0; d < 900 && (HERE(), l < 100 || l > 200); d++) go(5);
+        tap(H1_BTN_REC);
+        for (k = 0; k < 4; k++) {
+            for (d = 0; d < 900 && (HERE(), l < (f32)(384 - early) || l > (f32)(384 - early + 8)); d++) go(5);
+            note(k * 2, len); go(40);
+        }
+        for (d = 0; d < 900 && (HERE(), l < 300 || l > 350); d++) go(5);
+        tap(H1_BTN_REC); go(1500);
+        CHECK(loop_ticks() == 4u * 384u, "four bars");
+        for (k = 0; k < 4; k++) at[k] = on_at(NT(k * 2), &n);
+        CHECK(n == 4 && at[0] == 384 && at[1] == 768 && at[2] == 1152 && at[3] == 0, "a note a bar, each in its own");
+        if (at[1] != 768) printf("  take %d: %d %d %d %d\n", m, at[0], at[1], at[2], at[3]);
+        { uint32_t sz, i, j; const uint8_t *b = (const uint8_t *)h1_loop(&sz); int bad = 0;
+          for (i = 12; i + 8 <= sz; i += 8) if (b[i + 3] & 1)
+            for (j = 12; j + 8 <= sz; j += 8) if (!(b[j + 3] & 1) && b[j + 2] == b[i + 2]) {
+                int dd = (b[j] | b[j + 1] << 8) - (b[i] | b[i + 1] << 8);
+                if (dd < 6 || dd > 130) { bad++; printf("  take %d: %d long\n", m, dd); }
+            }
+          CHECK(!bad, "each as long as it was held, near enough"); }
+      }
+      /* a loop of one bar, a note struck early and held nearly all of it: it is as long as that still */
+      h1_init(44100); go(100); st.glo[0] = 120; st.seq[5] = CLICK_OFF; st.seq[6] = 0; st.seq[1] = 0; st.seq[3] = 1;
+      tap(H1_BTN_REC); note(0, 60); go(2100); tap(H1_BTN_REC);
+      for (d = 0; d < 900 && (HERE(), l < 374 || l > 380); d++) go(2);
+      h1_key(5, 1); go(1960); h1_key(5, 0); go(60); tap(H1_BTN_REC); go(100);
+      CHECK(on_at(NT(5), &k) == 0, "onto the line");
+      { uint32_t sz, i; const uint8_t *b = (const uint8_t *)h1_loop(&sz); int off = -1;
+        for (i = 12; i + 8 <= sz; i += 8) if (!(b[i + 3] & 1) && b[i + 2] == NT(5)) off = b[i] | b[i + 1] << 8;
+        CHECK(off > 300, "and held"); if (off <= 300) printf("  off at %d\n", off); } }
+    /* ---- REC late: the bar it took to get there is no part of the take, a bar played in is ---- */
+    { static const struct { int first, held, eighth, at, bars; } T[] = {      /* at: hundredths of a bar past bar 2 */
+        {0, 0, 0, 30, 2}, {0, 0, 0, 65, 2}, {0, 0, 0, 85, 2}, {0, 1, 0, 65, 3}, {0, 0, 1, 40, 2}, {0, 0, 1, 65, 2}, {0, 0, 0, -30, 2},
+        {1, 0, 0, 30, 2}, {1, 0, 0, 65, 2}, {1, 0, 0, 85, 2}, {1, 1, 0, 65, 3}, {1, 0, 1, 65, 2},
+        {0, 0, 0, 230, 2}, {1, 0, 0, 230, 2}, {0, 1, 0, 260, 5}, {1, 1, 0, 260, 5}, {0, 0, 1, 190, 2}, {1, 1, 0, 30, 2}};     /* (bars late; and a pad all along) */
+      int k, d; f32 l; uint32_t f0;
+#define TILL(x) while ((frames - f0) * 10u / 441u < (uint32_t)(x)) go(1)       /* (a bar is 2000 ms) */
+      for (k = 0; k < 18; k++) {
+        h1_init(44100); go(100); st.glo[0] = 120; st.seq[4] = 0; st.seq[5] = CLICK_OFF; st.seq[6] = (uint8_t)!T[k].first; st.seq[3] = 1; st.seq[1] = BARS_FREE;
+        if (!T[k].first) {
+            h1_button(H1_BTN_SEQ, 1); go(700); h1_button(H1_BTN_SEQ, 0); go(100); st.seq[1] = 0;
+            tap(H1_BTN_REC); note(7, 30); go(40); tap(H1_BTN_REC); h1_button(H1_BTN_PLAY, 1); h1_button(H1_BTN_PLAY, 0); go(200);
+            h1_control_set(H1_ENC_PRESET, 1); go(100); h1_button(H1_BTN_SEQ, 1); go(700); h1_button(H1_BTN_SEQ, 0); st.seq[1] = BARS_FREE; go(20);
+            for (d = 0; d < 900 && (HERE(), l < 100 || l > 200); d++) go(5);
+            tap(H1_BTN_REC);
+            for (d = 0; d < 9000 && (HERE(), l > 50); d++) go(1);
+        } else { tap(H1_BTN_REC); go(300); }
+        f0 = frames; note(0, 100);
+        TILL(2020); h1_key(4, 1);
+        if (T[k].held) { TILL(4000 + T[k].at * 20 - 200); h1_key(4, 0); }
+        else { TILL(3300); h1_key(4, 0); }
+        if (T[k].eighth) { TILL(3750); note(9, 200); }
+        TILL(4000 + T[k].at * 20 - 40); tap(H1_BTN_REC); go(1500);
+        CHECK(!eng_loop_taking() && loop_ticks() == (uint32_t)T[k].bars * 384u && ordered(), "as many bars as were played");
+        if (loop_ticks() != (uint32_t)T[k].bars * 384u) printf("  case %d: %d bars, not %d\n", k, loop_ticks() / 384, T[k].bars);
+        { SeqInfo q; eng_seq_info(&q); CHECK(q.lat < q.lbars, "and it is in the loop"); }
+      }
+      /* B-SIDE: one key and the band plays on, so the bars of it are the take's; a bar in the middle left empty stays */
+      h1_init(44100); go(100); st.glo[0] = 120; st.seq[5] = CLICK_OFF; st.seq[6] = 1; st.seq[1] = BARS_FREE; h1_control_set(H1_ENC_PRESET, I_BAND); go(100);
+      tap(H1_BTN_REC); f0 = frames; note(0, 300); TILL(7800); tap(H1_BTN_REC); go(1000);
+      CHECK(loop_ticks() == 4u * 384u, "four bars of the band"); if (loop_ticks() != 1536u) printf("  %d\n", loop_ticks());
+      h1_init(44100); go(100); st.glo[0] = 120; st.seq[5] = CLICK_OFF; st.seq[1] = BARS_FREE;
+      tap(H1_BTN_REC); f0 = frames; note(0, 300); TILL(6100); note(4, 300); TILL(9500); tap(H1_BTN_REC); go(1000);
+      CHECK(loop_ticks() == 4u * 384u, "a rest in the middle is kept"); }
+    st.seq[1] = BARS_FREE; go(100);
 
     /* ---- saved ---- */
     {
