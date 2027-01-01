@@ -224,10 +224,10 @@ int main(int argc, char **argv)
         app.mainMenu = [[NSMenu alloc] init];
         [app.mainMenu addItem:mi];
         mi.submenu = [[NSMenu alloc] init];
-        [mi.submenu addItemWithTitle:@"Quit h1" action:@selector(terminate:) keyEquivalent:@"q"];
+        [mi.submenu addItemWithTitle:@"Quit Doodle" action:@selector(terminate:) keyEquivalent:@"q"];
         NSWindow *w = [[NSWindow alloc] initWithContentRect:r styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable
                                                     backing:NSBackingStoreBuffered defer:NO];
-        w.title = @"h1";
+        w.title = @"Doodle";
         w.contentView = v;
         w.delegate = del;
         w.releasedWhenClosed = NO;
@@ -238,9 +238,9 @@ int main(int argc, char **argv)
         if (AudioQueueNewOutput(&f, audio, NULL, NULL, NULL, 0, &q) == noErr) {
             for (i = 0; i < 3; i++)
                 if (AudioQueueAllocateBuffer(q, 512 * 4, &b) == noErr) audio(NULL, q, b);
-            if (AudioQueueStart(q, NULL) != noErr) fprintf(stderr, "h1: no sound (the audio output did not start)\n");
+            if (AudioQueueStart(q, NULL) != noErr) fprintf(stderr, "Doodle: no sound (the audio output did not start)\n");
         } else
-            fprintf(stderr, "h1: no sound (no audio output)\n");
+            fprintf(stderr, "Doodle: no sound (no audio output)\n");
         NSTimer *tm = [NSTimer timerWithTimeInterval:1.0 / 60.0 repeats:YES block:^(NSTimer *t) {
             (void)t;
             h1_frame((uint32_t)(-t0.timeIntervalSinceNow * 1000.0) + 1000u);

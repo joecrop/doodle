@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds h1 as a window on this Mac and starts it, to play with the keyboard or the mouse: tools/play_mac.sh
+# Builds Doodle as a window on this Mac and starts it, to play with the keyboard or the mouse: tools/play_mac.sh
 set -e
 cd "$(dirname "$0")/.."
 mkdir -p build/mac

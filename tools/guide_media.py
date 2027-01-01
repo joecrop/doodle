@@ -92,9 +92,9 @@ def tap(b, after=200):
 def screens(tmp):
     """The screens that are nobody's own: CHORDS, the mixer, TRACKS and MASTER FX. Returns their names."""
     FX, ARP, PLAY, REC = 0, 8, 10, 11            # (core/h1.h)
-    # CHORDS: hold ARP, then a few white keys over one another's strands
+    # CHORDS: hold ARP, then two white keys, caught as the first one's wave breaks on the beach
     run(tmp, ["inst", "14", "run", "1500", "btn", str(ARP), "1", "run", "700", "btn", str(ARP), "0", "run", "1500",
-              "key", "7", "1", "run", "900", "key", "7", "0", "key", "12", "1", "run", "1500", "shot", "chords"])
+              "key", "7", "1", "run", "1485", "key", "7", "0", "key", "12", "1", "run", "1960", "shot", "chords"])
     # a progression: B-SIDE, PROG two clicks on (I-V-VI-IV) on the river, a key tapped, and back to the records
     hold = ["btn", str(ARP), "1", "run", "700", "btn", str(ARP), "0", "run", "300"]
     run(tmp, ["inst", "15", "run", "1500"] + hold + ["enc", "5", "2", "run", "200", "key", "7", "1", "run", "100", "key", "7", "0"]

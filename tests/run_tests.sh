@@ -1,5 +1,5 @@
 #!/bin/sh
-# h1's tests: the device app in fm1-base's host simulator (the platform simulated, the same app.c
+# Doodle's tests: the device app in fm1-base's host simulator (the platform simulated, the same app.c
 # and core as the firmware), then LAYERS (tests/layers.c), each algorithm's own knobs, the resets and a
 # step's eight notes (tests/knobs.c), each instrument's own volume and the volume ring (tests/volume.c),
 # what 0.2.2 adds (tests/v022.c), ECHO after a long time on (tests/echo.c), two cores (tests/cores.c), what is hidden in the pictures (tests/eggs.c) and the line drawing (tests/lines.c) on the core alone. The release workflow
@@ -8,28 +8,28 @@ set -eu
 cd "$(dirname "$0")/.."
 ./build.sh --host
 out=app/build/host
-"$out/h1_host" tests/basic.txt "$out"
+"$out/doodle_host" tests/basic.txt "$out"
 # USB host: OCT- and OCT+ held, a keyboard plugged in and played, unplugged, and back to the computer
-"$out/h1_host" tests/usbhost.txt "$out"
+"$out/doodle_host" tests/usbhost.txt "$out"
 # the loop kept through a power-off while it plays (#39), and one cut off in the middle of its save
-"$out/h1_host" tests/looppower.txt "$out"
+"$out/doodle_host" tests/looppower.txt "$out"
 # the loop out to a computer (0.3.1): the frames read back into a .mid, checked note for note
 rm -f "$out/export.syx"
-"$out/h1_host" tests/export.txt "$out"
+"$out/doodle_host" tests/export.txt "$out"
 python3 tools/h1_loop_mid.py "$out/export.syx" "$out/export.mid" > "$out/export.txt"
 cat "$out/export.txt"
 grep -q "h1 loop: 51 notes, 3 tracks" "$out/export.txt"
 # slots in the flash: stored, loaded, and the loaded loop kept through a power-off
-"$out/h1_host" tests/slots.txt "$out"
+"$out/doodle_host" tests/slots.txt "$out"
 # KEY VEL TOUCH: the keys at the velocity the sensing reads; CLOCK OUT's start and stop over USB
-"$out/h1_host" tests/touch.txt "$out"
+"$out/doodle_host" tests/touch.txt "$out"
 # stems (USB audio's channels 3..10): three layers and the instrument in hand, each on its own pair, adding up to the master
-"$out/h1_host" tests/stems.txt "$out"
+"$out/doodle_host" tests/stems.txt "$out"
 python3 tools/h1_stems.py "$out/stems.wav" --check
 # (that build has the second core, as the firmware does: the simulator runs its jobs at once, in order)
 # and the build without it: the same script
 FM1B_CPU2=0 ./build.sh --host
-"$out/h1_host" tests/basic.txt "$out"
+"$out/doodle_host" tests/basic.txt "$out"
 ./build.sh --host
 mkdir -p build
 "${CC:-cc}" -std=c99 -O1 -g -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all -w \

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Turns build/h1-core.wasm into dist/h1.rfm1: adds the custom sections the .rfm1 format asks for
+"""Turns build/h1-core.wasm into dist/doodle.rfm1: adds the custom sections the .rfm1 format asks for
 (the "rfm1" manifest, "rfm1.credits", "rfm1.license.0") and checks the module first: its only
 imports may be WASI's, its memory fixed in size, and every required export present.
 
@@ -97,14 +97,14 @@ if not commit:
         commit = ""
 wasm = open(os.path.join(root, "build/h1-core.wasm"), "rb").read()
 mem = check(wasm)
-manifest = {"rfm1": 1, "abi": 6, "id": "h1", "name": "h1", "version": a.version,
+manifest = {"rfm1": 1, "abi": 6, "id": "doodle", "name": "Doodle", "version": a.version,
             "license": "MIT",
-            "source_url": "https://github.com/joecrop/h1" + ("@" + commit if commit else ""),
-            "authors": ["Jake Handy", "Robert Kossessa", "joecrop"], "built_by": "h1 tools/build_rfm1.sh, clang wasm32",
+            "source_url": "https://github.com/joecrop/doodle" + ("@" + commit if commit else ""),
+            "authors": ["joecrop", "Jake Handy", "Robert Kossessa"], "built_by": "Doodle tools/build_rfm1.sh, clang wasm32",
             "memory_mib": mem // (1024 * 1024)}
 out = wasm + section("rfm1", json.dumps(manifest, indent=1).encode())
-out += section("rfm1.credits", "h1, a firmware for the M-VAVE FM-1, by Jake Handy.\n".encode())
+out += section("rfm1.credits", "Doodle, a firmware for the M-VAVE FM-1, by joecrop. Built on h1 by Jake Handy and Robert Kossessa's fork of it.\n".encode())
 out += section("rfm1.license.0", ("MIT\n" + open(os.path.join(root, "LICENSE"), encoding="utf-8").read()).encode())
 os.makedirs(os.path.join(root, "dist"), exist_ok=True)
-open(os.path.join(root, "dist/h1.rfm1"), "wb").write(out)
-print("wrote dist/h1.rfm1, %d KB (%d MiB memory)" % (len(out) // 1024, mem >> 20))
+open(os.path.join(root, "dist/doodle.rfm1"), "wb").write(out)
+print("wrote dist/doodle.rfm1, %d KB (%d MiB memory)" % (len(out) // 1024, mem >> 20))

@@ -1,11 +1,14 @@
-# h1 (or handy-1)
+# Doodle
 
-A fork of [Robert-K's fork](https://github.com/Robert-K/h1) of [Jake Handy's h1](https://github.com/jakehandy/h1).
-It has everything in both, and the changes below. [Install](#install) it from this repo's
-[latest release](https://github.com/joecrop/h1/releases/latest). The Firmware Hub's h1 card installs upstream h1,
-without either fork's changes.
+Sixteen instruments for the M-VAVE FM-1, each a little moving picture you play, with a mixer, tracks, chords and a loop recorder.
 
-## What this fork adds
+Doodle is built on [h1 by Jake Handy](https://github.com/jakehandy/h1) and
+[Robert Kossessa's fork of it](https://github.com/Robert-K/h1), and has nearly everything in both, plus the changes below.
+It was called h1 (joecrop fork) until 0.13. Found a bug in Doodle? [Report it here](https://github.com/joecrop/doodle/issues), not to them.
+
+[Install](#install) it from this repo's [latest release](https://github.com/joecrop/doodle/releases/latest).
+
+## What Doodle adds
 
 <p>
 <img src="docs/img/mixer.png" width="200" alt="The mixer: a fader for each layer, LIVE at the right, and the four knobs of the layer held"> <img src="docs/img/tracks.png" width="200" alt="TRACKS: a row for each layer along the loop, a take solid and its repeats in outline"> <img src="docs/img/moves.png" width="200" alt="MOVES: a layer's four knobs and its volume along the loop, and the knobs that set its sound"> <img src="docs/img/masterfx.png" width="200" alt="MASTER FX: REVERB, SIZE, DAMP and FILTER"> <img src="docs/img/chords.png" width="200" alt="CHORDS: a chord as four strands of a river running down to a beach"> <img src="docs/img/mochi.png" width="200" alt="MOCHI: a cat playing a keyboard">
@@ -42,7 +45,7 @@ without either fork's changes.
 - **Battery gauge:** hold HOME and the white keys show the charge
 - **Lighter on the CPU:** stacked layers cost up to half as much, so busy loops crackle less
 
-### Changes from h1
+### Changes from h1 in Robert-K's fork
 
 - **Resets:** hold ENV to reset the algorithm, two seconds for the instrument, four for everything. SAVE is for the slots now; a tap still saves the settings.
 - **Velocity:** the keys play at touch velocity from the start. Set KEY VEL on the PLAY page to 127 for the old fixed velocity.
@@ -55,11 +58,11 @@ and four live knobs, plus a loop recorder, a step sequencer, an arpeggiator and 
 Works on both the original flash chip and the newer UC25HQ80. Uses fm1-base.
 
 **USB audio and MIDI.** Over one USB cable the FM-1 is an audio input and a MIDI device, so you can
-record h1 straight into a computer or a phone. MIDI in works over USB and the TRS jack: notes play
+record Doodle straight into a computer or a phone. MIDI in works over USB and the TRS jack: notes play
 at their velocity, and CC 20 to 23 turn the four knobs. MIDI out is USB only, on channel 1: the
 FM-1's TRS jack is an input. See [USB audio and MIDI](#usb-audio-and-midi).
 
-[![Download the latest release](https://img.shields.io/github/v/release/joecrop/h1?label=download&style=for-the-badge&color=c8ff4a)](https://github.com/joecrop/h1/releases/latest)
+[![Download the latest release](https://img.shields.io/github/v/release/joecrop/doodle?label=download&style=for-the-badge&color=c8ff4a)](https://github.com/joecrop/doodle/releases/latest)
 
 [Install](#install) below takes about two minutes from a terminal.
 
@@ -70,7 +73,7 @@ FM-1's TRS jack is an input. See [USB audio and MIDI](#usb-audio-and-midi).
 <img src="docs/img/plunk.webp" width="104" alt="PLUNK"> <img src="docs/img/mochi.webp" width="104" alt="MOCHI"> <img src="docs/img/band.webp" width="104" alt="B-SIDE">
 </p>
 
-**The full guide is at [jakehandy.com/h1](https://jakehandy.com/h1).** It covers every instrument's
+**There is a guide on the device:** press HOME twice. Jake Handy's [guide to h1](https://jakehandy.com/h1) covers the original instruments'
 knobs and algorithms, the settings pages, loop and step recording, and FAQs.
 
 | | Sound | Knobs |
@@ -98,17 +101,17 @@ knobs and algorithms, the settings pages, loop and step recording, and FAQs.
 
 ## Try it in the browser
 
-Open [the simulator](https://jakehandy.com/public/h1/simulator.html). It lives in its own repo,
-[fm1-browser-simulator](https://github.com/jakehandy/fm1-browser-simulator), opens on h1, runs the
-same C code that goes on the device, and can play other FM-1 firmwares too.
+Download [`dist/doodle.rfm1`](dist/doodle.rfm1), open [Jake Handy's simulator](https://jakehandy.com/public/h1/simulator.html) and
+drop the file on it. It opens on h1 and runs the same C code that goes on the device. The simulator lives in its own repo,
+[fm1-browser-simulator](https://github.com/jakehandy/fm1-browser-simulator).
 
 ## Install
 
-> **h1 is new.** Upstream h1's releases have been installed and played on one FM-1, a unit bought in
+> **This is young firmware.** Upstream h1's releases have been installed and played on one FM-1, a unit bought in
 > November 2026: v0.1.0 from the stock firmware, each later one over the one before. A tester put
 > v0.2.1 on a unit with the older flash chip, over stock V16
 > ([#25](https://github.com/jakehandy/h1/issues/25)). Going back to stock through the Hub's
-> **Back to official V15** and installing h1 from another custom firmware have not been tried yet:
+> **Back to official V15** and installing Doodle from another custom firmware have not been tried yet:
 > [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md) says what has.
 
 ### Before you install
@@ -118,7 +121,7 @@ same C code that goes on the device, and can play other FM-1 firmwares too.
   and going back doesn't always bring them back. Save them with that firmware's own backup. The
   Firmware Hub's notes on this are [here](https://thefirmwarehub.com/kb/#data).
 - Charge the FM-1, and use a USB cable that carries data.
-- h1 is community firmware with no warranty. You install it at your own risk. It has nothing to
+- Doodle is community firmware with no warranty. You install it at your own risk. It has nothing to
   do with M-VAVE.
 
 ### Install
@@ -127,45 +130,45 @@ It works from the stock firmware (V15 or newer), from upstream h1 or Robert-K's 
 firmwares. If the FM-1 runs something older than V15, update it to V15 with M-VAVE's updater first. You need
 Python 3.
 
-1. From the [latest release](https://github.com/joecrop/h1/releases/latest), download
-   `h1-X.Y.Z.fwsc`, `fm1_install.py` and `fm1ports.py` into one folder.
+1. From the [latest release](https://github.com/joecrop/doodle/releases/latest), download
+   `doodle-X.Y.Z.fwsc`, `fm1_install.py` and `fm1ports.py` into one folder.
 2. Connect the FM-1 over USB and close any app that uses its MIDI (a DAW, a browser tab with an
    FM-1 editor).
 3. In a terminal, in that folder:
 
    ```
    pip3 install mido python-rtmidi
-   python3 fm1_install.py h1-X.Y.Z.fwsc
+   python3 fm1_install.py doodle-X.Y.Z.fwsc
    ```
 
    It asks before it writes. It takes about a minute: keep the cable in until the FM-1 restarts
-   into h1 and the installer says `done`.
+   into Doodle and the installer says `done`.
 
 If the FM-1 is still in another firmware's update mode, finish that update with that firmware's
-installer first. `python3 fm1_install.py --info` tells you what the FM-1 runs: this fork answers
+installer first. `python3 fm1_install.py --info` tells you what the FM-1 runs: Doodle answers
 `FM-1_483…`, Robert-K's `FM-1_482…`, upstream h1 `FM-1_481…`.
 
 Upstream h1 is on [The Firmware Hub](https://thefirmwarehub.com/firmware/h1/), installed in Chrome
-or Edge with no terminal. That one doesn't have either fork's changes.
+or Edge with no terminal. That one doesn't have Doodle's changes.
 
-## Leave h1 again
+## Leave Doodle again
 
-h1's package carries an update loader, so the same installers can replace it.
+Doodle's package carries an update loader, so the same installers can replace it.
 
 - **Another custom firmware:** press **Install** on its card at
   [The Firmware Hub](https://thefirmwarehub.com), or use that firmware's own installer.
 - **Back to stock:** press **Back to official V15** in the Hub's
   [Official firmware](https://thefirmwarehub.com/#official) box.
 
-h1 only saves its own settings. Leaving it doesn't restore what an earlier firmware had saved.
+Doodle only saves its own settings. Leaving it doesn't restore what an earlier firmware had saved.
 That is what the backup is for.
 
 ## If something goes wrong
 
 - **An install stopped halfway:** plug the FM-1 back in and press Install again. The loader picks
   up where it stopped.
-- **h1 doesn't start:** after two failed starts it comes up in SAFE MODE. There is no sound, but
-  USB works, so the Hub can install h1 again, another firmware, or V15.
+- **Doodle doesn't start:** after two failed starts it comes up in SAFE MODE. There is no sound, but
+  USB works, so the Hub can install Doodle again, another firmware, or V15.
 - **Nothing reaches it:** hold **REC** while you switch it on. That is the chip's own update mode,
   and the Hub's [rescue page](https://thefirmwarehub.com/tools/rescue/) takes it from there. The
   chip's bootloader is in ROM and can't be overwritten.
@@ -173,7 +176,7 @@ That is what the backup is for.
 ## Compatibility
 
 - **M-VAVE FM-1 only.** Not the SMK-37.
-- **Both flash chips.** h1 saves and updates on the original Puya P25Q80 (JEDEC ID `0x856014`)
+- **Both flash chips.** Doodle saves and updates on the original Puya P25Q80 (JEDEC ID `0x856014`)
   and on the UC25HQ80 (`0xB36014`) fitted to units sold since autumn 2026.
 - USB audio out (the mix and four stems) and USB MIDI in and out, or USB host for a keyboard. MIDI in over the TRS jack too. No MIDI out over TRS, and
   no Bluetooth. See [USB audio and MIDI](#usb-audio-and-midi).
@@ -220,7 +223,7 @@ takes channels 1 and 2. To split a ten-channel file into five stereo ones, run
 **MIDI out,** over USB only, on channel 1 (or CHAN's):
 
 - The notes of the keys, the arpeggiator and the sequencer, so a DAW can record what you play as
-  MIDI, or h1 can play another synth.
+  MIDI, or Doodle can play another synth.
 - CC 20 to 23 as the four knobs turn.
 - A note that came in over MIDI isn't sent back out, so a DAW that echoes its input doesn't loop.
 
@@ -230,20 +233,20 @@ takes channels 1 and 2. To split a ten-channel file into five stereo ones, run
   that comes in over USB or the TRS jack. A start plays the loop or the pattern from the top and a stop
   stops it. A continue plays it from where the song position sent over USB puts it (a DAW started in the
   middle of its song: the loop as far into itself as the song is), or with none, from where it stopped.
-  Without a clock coming in for a third of a second, h1 keeps its own tempo again. Over the TRS jack the
+  Without a clock coming in for a third of a second, Doodle keeps its own tempo again. Over the TRS jack the
   song position isn't read yet: a continue there goes on from where it stopped.
-- **OUT**: h1 sends its tempo over USB as a clock, all the time, with a start as the loop or the pattern
+- **OUT**: Doodle sends its tempo over USB as a clock, all the time, with a start as the loop or the pattern
   starts (a first take starts it too) and a stop as it stops. The notes go out on time between the
   pulses, as they are heard.
 
-**The loop as a MIDI file.** Send h1 the SysEx message `F0 7D 68 31 4C F7` over USB-MIDI and it sends
+**The loop as a MIDI file.** Send Doodle the SysEx message `F0 7D 68 31 4C F7` over USB-MIDI and it sends
 the loop back as SysEx (the screen says `SENDING LOOP`, then `LOOP SENT`). Save what comes back to a
 `.syx` file and run `python3 tools/h1_loop_mid.py loop.syx loop.mid`: one track a layer, at the loop's
 tempo and meter. If the loop changes while it goes out, the screen says `LOOP CHANGED` and nothing is
 kept; ask again.
 
 **A USB keyboard, with no computer.** Hold **OCT −** and **OCT +** together for a second and the USB
-port turns host: plug in a USB-MIDI keyboard or controller and play h1 from it. The screen shows its
+port turns host: plug in a USB-MIDI keyboard or controller and play Doodle from it. The screen shows its
 name when it connects. The FM-1 gives the port no power, so the keyboard needs its own, or goes through
 a powered hub or a powered OTG adapter. While it's a host there's no computer: no USB audio and no MIDI
 to a DAW. Hold both again to go back. It's never kept, so the FM-1 always starts as a USB device.
@@ -314,7 +317,7 @@ which starts on TOUCH.
 
 | Knob | Setting | What it does |
 |---|---|---|
-| 1 | CLOCK | MIDI clock: OFF, IN (h1 follows a clock that comes in) or OUT (h1 sends one). See [USB audio and MIDI](#usb-audio-and-midi) |
+| 1 | CLOCK | MIDI clock: OFF, IN (Doodle follows a clock that comes in) or OUT (Doodle sends one). See [USB audio and MIDI](#usb-audio-and-midi) |
 | 2 | MAX VOL | A cap on MASTER, 100% down to 20%: MASTER all the way up gives what it gave at that place, so the FM-1 can be handed to someone without it getting loud |
 | 3 | KEY VEL | The velocity the FM-1's own keys play at: TOUCH (where it starts), as hard as each key is pressed, read from the keys themselves with no change to the FM-1; or 127 for every note, as it was before, or down to 32, to sit with an external keyboard's softer notes |
 | 4 | TRANSP | The panel's keys up or down to 12 semitones. Scale and root stay on the keys you play, so a shape you know plays in another key |
@@ -566,7 +569,7 @@ has another. Play something else and the order goes on from wherever that is in 
 - **Moving:** MEDIANTS, OMNIBUS, CHROMATIC BASS, BLUES
 
 Where a set follows a scale, a sixth, ninth or eleventh that isn't in the scale is left out and that chord is a
-plainer one. The four knobs and STRUM are saved with everything else, and in the slots; h1 always starts with CHORDS off.
+plainer one. The four knobs and STRUM are saved with everything else, and in the slots; Doodle always starts with CHORDS off.
 
 ARP, HOLD, the loop, LAYERS and MIDI out get the chord's notes as if you had played them. A take keeps a chord
 together: it snaps as one, with its strum as you played it. A chord is four voices, and there are eight to twelve (see [how many notes](#how-many-notes)). The drum kits (BONK, TILT, PLUNK) keep their own keys, and notes that come in
@@ -610,7 +613,7 @@ A chord is four voices and the drums and bass take up to four, out of eight to t
 alone. When you play over them they make room: a melody leaves the chord whole, and you have three or four notes at once
 over them. When there is no room for all of it, the chord gives up its fifth and then more, and the drums and bass keep to fewer voices, but never fewer than one each.
 
-**On a Mac,** `tools/play_mac.sh` builds h1 as a window and starts it, with sound, to play from the keyboard.
+**On a Mac,** `tools/play_mac.sh` builds Doodle as a window and starts it, with sound, to play from the keyboard.
 
 ## For developers
 
@@ -622,7 +625,7 @@ port/    other builds of the same core: host (pictures, WAVs), rfm1 (the browser
 tests/   the device app in fm1-base's host simulator, LAYERS, the knobs and two cores on the core alone, and the crash hunt
 ```
 
-- `./build.sh` builds `app/build/h1.fwsc`, a development build with identity `FM-1_48300`. It
+- `./build.sh` builds `app/build/doodle.fwsc`, a development build with identity `FM-1_48300`. It
   needs JieLi's toolchain and the AC79 SDK (see `base/README.md`). `./build.sh --release X.Y.Z`
   builds the release package.
 - `sh tests/run_tests.sh` builds the device app for the host and runs `tests/basic.txt`, then
@@ -639,8 +642,8 @@ tests/   the device app in fm1-base's host simulator, LAYERS, the knobs and two 
   [fm1-build](https://github.com/zvenson/fm1-build) builder builds the package, runs the tests,
   signs build provenance and publishes the release. Go through
   [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md) before tagging.
-- `fmhub.json` is h1's card on The Firmware Hub; its picture, `docs/img/hub-card.webp`, comes from
-  `python3 tools/hub_card.py` (rerun it when instruments are added). `firmware.json` is written by the build from
+- `fmhub.json` is Doodle's card on The Firmware Hub; its picture, `docs/img/hub-card.webp`, comes from
+  `python3 tools/hub_card.py` (rerun it when one of its screens changes). `firmware.json` is written by the build from
   `app/fm1.toml`.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the code is laid out and
@@ -651,7 +654,7 @@ fm1-browser-simulator, to the guide site.
 
 ## Licence
 
-h1 is [MIT](LICENSE). The recordings BARD, TWANG and PLUNK are built on are public domain (CC0); [docs/SAMPLES.md](docs/SAMPLES.md) credits each one. MOCHI's electric pianos are fitted to jRhodes3d by Jeffrey Learman (CC BY 4.0) and an EP200 by Greg Sullivan (CC BY 3.0); neither is in h1.
+Doodle is [MIT](LICENSE), like [h1](https://github.com/jakehandy/h1) by Jake Handy and [Robert Kossessa's fork](https://github.com/Robert-K/h1), which it is built on. The recordings BARD, TWANG and PLUNK are built on are public domain (CC0); [docs/SAMPLES.md](docs/SAMPLES.md) credits each one. MOCHI's electric pianos are fitted to jRhodes3d by Jeffrey Learman (CC BY 4.0) and an EP200 by Greg Sullivan (CC BY 3.0); neither is in Doodle.
 
 The firmware package also contains [fm1-base](https://github.com/charlesvestal/fm1-base) by
 Charles Vestal and [felucca-bsp](https://github.com/hugelton/felucca-bsp), which come from
@@ -659,4 +662,4 @@ Charles Vestal and [felucca-bsp](https://github.com/hugelton/felucca-bsp), which
 MPL-2.0, unchanged, and their source is the `base` submodule at the commit a release was built
 from. Their notices are in `base/LICENSING.md` and `base/bsp/NOTICE`.
 
-M-VAVE and FM-1 are trademarks of their owners. h1 is not affiliated with M-VAVE.
+M-VAVE and FM-1 are trademarks of their owners. Doodle is not affiliated with M-VAVE.
