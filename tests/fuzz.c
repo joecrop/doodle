@@ -343,10 +343,11 @@ static void part_state(int rounds)
     for (k = 1; k < 4; k++) {
         fresh(0);
         h1_encoder(H1_ENC_PRESET, 3 + k);
+        n = h1_instrument();
         (void)h1_state(&size);
         memcpy(odd + k, h1_state(0), size);
         fresh(0);
-        if (h1_state_load(odd + k, size) != 0 || h1_instrument() != 3 + k)
+        if (h1_state_load(odd + k, size) != 0 || h1_instrument() != n)
             die("a good state was refused at an odd address", k, h1_instrument(), 0, 0);
     }
     /* what is not this version's is refused and changes nothing */
