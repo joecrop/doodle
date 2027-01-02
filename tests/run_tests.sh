@@ -32,6 +32,10 @@ FM1B_CPU2=0 ./build.sh --host
 "$out/doodle_host" tests/basic.txt "$out"
 ./build.sh --host
 mkdir -p build
+# a picture is moved by its own instrument alone
+"${CC:-cc}" -std=c99 -DI_FIRST=0 -O1 -g -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all -w \
+    core/*.c tests/picture.c -o build/h1picture -lm
+ASAN_OPTIONS=detect_leaks=0 build/h1picture
 # PRESETS' order, MOCHI first. The tests after it are built with -DI_FIRST=0: they count in insts[]'s own order
 "${CC:-cc}" -std=c99 -O1 -g -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all -w \
     core/*.c tests/order.c -o build/h1order -lm

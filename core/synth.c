@@ -93,6 +93,8 @@ typedef struct IRun {
     uint8_t split, from;                         /* its parts send different amounts; the last to sound (a layer, or 0) */
     uint16_t fx_hold;                            /* control blocks its sends still set the echo's repeats and the room */
     f32 last_pitch;
+    uint32_t notes, hand;                        /* for its picture: the notes played on it so far, those a hand played, */
+    f32 note_p, hand_p;                          /* and the newest of each */
     uint32_t at;                                 /* the control block b is for */
     uint32_t adv;                                /* the control block its own clocks last moved in */
     uint16_t linger;                             /* control blocks its post still runs after its last voice */
@@ -111,9 +113,9 @@ static uint16_t lay_born[NLAYER], lay_births;    /* (not saved: after a load, th
 static f32 run_time;
 static uint32_t stamp_ctr;
 static f32 last_pitch = 60.0f;
-static volatile uint32_t note_count, hand_count;
-static volatile f32 hand_pitch;
-static volatile f32 level_out;
+static volatile f32 level_out;                   /* the instrument in hand alone */
+static f32 hand_peak;
+static int hand_lent;                            /* only B-SIDE sounds on it: that is B-SIDE's */
 static volatile f32 lfo_out, lfo_raw;
 static f32 lfo_clock, lfo_dticks;                /* LFO SYNC: ticks since the sequencer started, and this block's */
 static int lfo_run_was;
@@ -591,11 +593,12 @@ static void voice_on_part(int note, int part, int seq, int lay, int vel)
     lfo_key(v);
     insts[inst]->note(v, b);
     v->serial++;
-    if (inst == cur_i) {
-        note_count++;                            /* (the picture's count: the notes of the instrument it shows) */
+    if (!from && seq != SEQ_BAND) {              /* (B-SIDE's are B-SIDE's, whatever plays them) */
+        ir[inst].note_p = (f32)note;
+        ir[inst].notes++;
         if (!seq) {
-            hand_pitch = (f32)note;
-            hand_count++;
+            ir[inst].hand_p = (f32)note;
+            ir[inst].hand++;
         }
     }
 }
@@ -654,7 +657,7 @@ static void voice_move(int from, int to)
             moved = 1;
         }
     if (moved)
-        last_pitch = ir[cur_i].last_pitch = (f32)to;
+        last_pitch = ir[cur_i].last_pitch = ir[cur_i].note_p = (f32)to;
 }
 
 static void voices_release_all(void)
@@ -4263,6 +4266,15 @@ static void inst_out(int inst, const Blk *b, f32 fade, int slot, f32 *L, f32 *R)
             g += dg;
         }
     }
+    if (inst == cur_i) {                         /* what its picture sees and sways to: itself, not the mix */
+        uint32_t w = scope_w;
+        for (n = 0; n < CTRL; n++) {
+            f32 m = hand_lent ? 0.0f : (bl[n] + br[n]) * 0.5f;
+            scope[w++ & (SCOPE_N - 1)] = m;
+            hand_peak = maxf(hand_peak, absf(m));
+        }
+        scope_w = w;
+    }
     if (r->split)
         sends_out(r, inst, g0 * fade, (g1 - g0) * fade * (1.0f / (f32)CTRL), fly_x[slot]);
     fx_tone(r->tone, st.ip[inst].fx[3], bl, br);
@@ -4327,7 +4339,7 @@ static void block(f32 *L, f32 *R)
 {
     const InstParams *ip;
     const Blk *b;
-    f32 dt = (f32)CTRL * ISR, bpm, dticks, kg, peak = 0.0f;
+    f32 dt = (f32)CTRL * ISR, bpm, dticks, kg;
     uint32_t imask = 0;
     int i, n, inst, lay = layers(), live;
 
@@ -4427,9 +4439,15 @@ static void block(f32 *L, f32 *R)
 
     for (n = 0; n < CTRL; n++)
         L[n] = R[n] = fx_es[n] = fx_ss[n] = 0.0f;
+    hand_lent = 0;
     for (i = 0; i < NVOICE; i++)
-        if (voices[i].stage)
-            imask |= 1u << PART_INST(voices[i].part);
+        if (voices[i].stage) {
+            inst = PART_INST(voices[i].part);
+            imask |= 1u << inst;
+            if (inst == cur_i)
+                hand_lent |= voices[i].from || voices[i].seq == SEQ_BAND ? 1 : 2;
+        }
+    hand_lent = hand_lent == 1;
     stem_ok[stem_w] = (uint8_t)stem_on;
     if (stem_on) {
         stem_map();
@@ -4580,20 +4598,10 @@ static void block(f32 *L, f32 *R)
     }
 
     {
-        uint32_t w = scope_w;
-        for (n = 0; n < CTRL; n++) {
-            f32 m = (L[n] + R[n]) * 0.5f, am = absf(m);
-            scope[w & (SCOPE_N - 1)] = m;
-            w++;
-            if (am > peak)
-                peak = am;
-        }
-        scope_w = w;
-    }
-    {
         f32 lv = level_out;
-        lv += (peak - lv) * (peak > lv ? 0.5f : 0.02f);
+        lv += (hand_peak - lv) * (hand_peak > lv ? 0.5f : 0.02f);
         level_out = lv;
+        hand_peak = 0.0f;
     }
 
     {
@@ -4908,36 +4916,39 @@ void eng_layer_act(f32 *act)
     }
 }
 
+/* The picture is the instrument in hand, and only its own notes, sound and knobs move it: not a loop's or a band's on another.
+ * (st.inst, not cur_i: the engine changes over a little after the picture does, and would show it the last one's till then.) */
 void eng_snapshot(Vis *vis)
 {
-    int i;
+    const IRun *r = &ir[st.inst];
+    int i, mine = cur_i == st.inst;
     for (i = 0; i < NVOICE; i++) {
         const Voice *v = &voices[i];
-        vis->v[i].on = v->stage != 0;
-        vis->v[i].gate = v->gate;
-        vis->v[i].note = v->note;
-        vis->v[i].vel = v->vel;
-        vis->v[i].seq = v->seq;
-        vis->v[i].serial = v->serial;
-        vis->v[i].pitch = v->pitch;
-        vis->v[i].env = v->env;
-        vis->v[i].age = v->age;
+        VVoice *o = &vis->v[i];
+        o->on = 0;
+        if (v->seq == SEQ_BAND || PART_INST(own_part(v)) != st.inst)
+            continue;                            /* (and its serial stays: no note of this instrument's) */
+        o->on = v->stage != 0;
+        o->gate = v->gate;
+        o->note = v->note;
+        o->vel = v->vel;
+        o->seq = v->seq;
+        o->serial = v->serial;
+        o->pitch = v->pitch;
+        o->env = v->env;
+        o->age = v->age;
     }
     for (i = 0; i < 4; i++)
-        vis->k[i] = blk.k[i];
-    vis->level = level_out;
+        vis->k[i] = mine ? blk.k[i] : (f32)KNOBS_NOW(st.inst)[i] * 0.01f;
+    vis->level = mine ? level_out : 0.0f;
     vis->lfo = lfo_out;
     vis->lfo_ph = lfo_live.ph;
     vis->lfo_raw = lfo_raw;
     vis->beat = beat_out;
-    vis->notes = note_count;
-    vis->last_pitch = last_pitch;
-    vis->hand = hand_count;
-    vis->hand_pitch = hand_pitch;
-    if (layers())                                /* the picture is the instrument in hand: its own notes move it */
-        for (i = 0; i < NVOICE; i++)
-            if (PART_INST(own_part(&voices[i])) != cur_i)
-                vis->v[i].on = 0;
+    vis->notes = r->notes;
+    vis->last_pitch = r->note_p > 0.0f ? r->note_p : 60.0f;
+    vis->hand = r->hand;
+    vis->hand_pitch = r->hand_p;
     vis->scope = scope;
     vis->scope_pos = (int)(scope_w & (SCOPE_N - 1));
 }
