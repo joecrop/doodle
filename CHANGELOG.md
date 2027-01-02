@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0
+
+Identity `FM-1_483010100`. It installs over every earlier release: 1.0.1 back to 0.8.0.
+
+**MOCHI is the first instrument.** A new FM-1 starts on it, and PRESETS goes MOCHI, COZY, KOI and on as before, with B-SIDE last.
+Saved sounds, loops and slots are not touched: they load with the instruments they were made on, and an FM-1 that was left on another
+instrument still starts on that one.
+
 ## 1.0.1
 
 Identity `FM-1_483010001`. It installs over every earlier release: 1.0.0 back to 0.8.0.

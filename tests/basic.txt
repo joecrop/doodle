@@ -2,6 +2,9 @@
 #   ./build.sh --host, then app/build/host/doodle_host tests/basic.txt app/build/host
 wait 600
 shot boot.png
+# (a new Doodle starts on MOCHI: to COZY, the next)
+turn PRESET 1
+wait 200
 # a key sounds, and lets go
 key 7 down
 wait 50
@@ -113,7 +116,7 @@ reboot
 wait 600
 where
 wait 100
-said Doodle. COZY. TINE
+said Doodle. MOCHI
 reboot
 wait 600
 where

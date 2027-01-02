@@ -19,6 +19,9 @@
 #else
 #define I_BAND 15
 #endif
+#ifndef I_FIRST
+#define I_FIRST 14              /* MOCHI: first on PRESETS, and what a new Doodle starts on (ui.c, inst_turn) */
+#endif
 #define PIANO(i) ((i) == 14)         /* MOCHI: its SUSTAIN is a pedal (piano_env) */
 #define NALGO 9                  /* algorithms an instrument may have: eight each, and LAVA (HOOVER) a ninth */
 #define NLAYER 16                /* recorded layers, each with its own settings */

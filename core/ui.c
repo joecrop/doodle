@@ -325,6 +325,9 @@ SMALL static int accel(int enc, int d)
     return d * m;
 }
 
+/* PRESETS goes through them with MOCHI first. insts[]'s own order never changes: it is in every saved state, loop and slot */
+static int inst_turn(int i) { return i == I_FIRST ? 0 : i < I_FIRST ? i + 1 : i; }        /* an instrument's place on PRESETS */
+static int inst_at(int n) { return n == 0 ? I_FIRST : n <= I_FIRST ? n - 1 : n; }          /* and the one at a place */
 SMALL static APART void set_instrument(int i)
 {
     int hint = seq.mode == SEQ_LOOP && (seq.loop_state == LOOP_PLAY || seq.loop_state == LOOP_IDLE);
@@ -2304,7 +2307,7 @@ SMALL void h1_encoder(int enc, int d)
     mvs_ask = 0;
     switch (enc) {
     case H1_ENC_PRESET:
-        set_instrument(((st.inst + d) % NINST + NINST) % NINST);
+        set_instrument(inst_at(((inst_turn(st.inst) + d) % NINST + NINST) % NINST));
         if (guide_on())
             guide_inst();
         break;
@@ -2369,7 +2372,7 @@ SMALL int h1_control(int enc, int *lo, int *hi, const char **name, const char **
     tx = d;
     switch (enc) {
     case H1_ENC_PRESET:
-        v = st.inst; b = NINST - 1; nm = "PRESETS"; tx = insts[st.inst]->name;
+        v = inst_turn(st.inst); b = NINST - 1; nm = "PRESETS"; tx = insts[st.inst]->name;
         break;
     case H1_ENC_ALGO:
         v = st.ip[st.inst].algo; b = NALGOS(st.inst) - 1; nm = "ALGORITHM"; tx = algo_name(st.inst, v);
@@ -2419,7 +2422,7 @@ SMALL void h1_control_set(int enc, int v)
         return;
     switch (enc) {
     case H1_ENC_PRESET:
-        v = iclamp(v, 0, NINST - 1);
+        v = inst_at(iclamp(v, 0, NINST - 1));
         if (v != st.inst)
             set_instrument(v);
         break;
