@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.1
+
+Identity `FM-1_483010101`. It installs over every earlier release: 1.1.0 back to 0.8.0.
+
+**Fixed: a picture moves only to its own instrument.** With a loop or B-SIDE's band playing on one instrument, the picture of another
+one answered to those notes too: BONK, PLUNK, TILT, LAVA, INK and BARD took every note for their own, others swayed to the whole mix,
+and a picture that had just come up started on the last instrument's notes. Now each has its own notes, its own loudness and its own
+knobs, from its first frame. Nothing changes in the sound.
+
 ## 1.1.0
 
 Identity `FM-1_483010100`. It installs over every earlier release: 1.0.1 back to 0.8.0.
