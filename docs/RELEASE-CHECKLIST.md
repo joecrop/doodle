@@ -6,7 +6,10 @@ been installed on a real FM-1 from V15 and from another firmware, and left again
 
 Tick a box only after doing it on hardware.
 
-Done so far, as upstream h1 (2026-11-18, one unit bought November 2026): section 1, with the development build of
+Done with Doodle 1.1.0, the released package (2027-01-02, one unit): installed from official V15, back to V15 with the
+Hub's button, installed again over another custom firmware, and settings kept through a power-off.
+
+Done before that, as upstream h1 (2026-11-18, one unit bought November 2026): section 1, with the development build of
 commit `037ed8a` installed from official V15 by `fm1_install.py`. The FM-1 answered `FM-1_015`
 before and `FM-1_48100` after, restarted by itself, the port is named `h1 FM-1`, and the
 screen reader's channel reported COZY and ORBIT. No crash was recorded.
@@ -112,13 +115,13 @@ below because the route differs:
 
 ## 3. Leave Doodle again
 
-- [ ] From Doodle, install official V15 (the Hub's **Back to official V15**). The FM-1 runs stock
+- [x] From Doodle, install official V15 (the Hub's **Back to official V15**). The FM-1 runs stock
       again and still works.
-- [ ] From Doodle, install another custom firmware from the Hub. It starts.
+- [x] From Doodle, install another custom firmware from the Hub. It starts.
 
 ## 4. Install from another firmware
 
-- [ ] From that other custom firmware, install `doodle.fwsc` again. It starts, and `--info` answers
+- [x] From that other custom firmware, install `doodle.fwsc` again. It starts, and `--info` answers
       `FM-1_48300`.
 - [ ] Install `doodle.fwsc` over Doodle itself (an update). Settings are kept.
 

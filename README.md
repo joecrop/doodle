@@ -107,12 +107,11 @@ drop the file on it. It opens on h1 and runs the same C code that goes on the de
 
 ## Install
 
-> **This is young firmware.** Upstream h1's releases have been installed and played on one FM-1, a unit bought in
-> November 2026: v0.1.0 from the stock firmware, each later one over the one before. A tester put
-> v0.2.1 on a unit with the older flash chip, over stock V16
-> ([#25](https://github.com/jakehandy/h1/issues/25)). Going back to stock through the Hub's
-> **Back to official V15** and installing Doodle from another custom firmware have not been tried yet:
-> [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md) says what has.
+> **This is young firmware.** Doodle 1.1.0 was installed on a real FM-1 from the official V15 and over another custom
+> firmware, and left again through the Hub's **Back to official V15**. Settings survive switching it off. A tester put
+> upstream h1 v0.2.1 on a unit with the older flash chip, over stock V16
+> ([#25](https://github.com/jakehandy/h1/issues/25)).
+> [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md) has the details.
 
 ### Before you install
 
