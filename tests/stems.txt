@@ -1,6 +1,9 @@
 # Stems (USB audio's channels 3..10): three layers on three instruments, then a fourth played over them by hand;
 # tools/h1_stems.py checks that each is on its own pair and that the stems add up to the master
 wait 600
+# (a new Doodle starts on MOCHI: to COZY, the next)
+turn PRESET 1
+wait 200
 tap SEQ
 turn K2 2
 tap HOME

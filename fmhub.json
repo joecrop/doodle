@@ -1,4 +1,6 @@
 {
+  "video": "https://joecrop.github.io/doodle/video/doodle-60s.mp4",
+  "play": "https://joecrop.github.io/doodle/play.html",
   "what": "Sixteen instruments, each a little moving picture you play: a cat at a piano, koi, lava, two record decks. Turn a knob and the sound and the picture change together. With a mixer, tracks, chords, a loop recorder and a step sequencer. Built on h1 by Jake Handy and Robert Kossessa's fork.",
   "displayname": "Doodle",
   "author": "joecrop",

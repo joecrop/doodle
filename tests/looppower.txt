@@ -2,6 +2,9 @@
 # (app.c, ring_step), so a loop never stopped is there after a power-off. Run by tests/run_tests.sh in fm1-base's
 # host simulator: ./build.sh --host, then app/build/host/doodle_host tests/looppower.txt app/build/host
 wait 600
+# (a new Doodle starts on MOCHI: to COZY, the next)
+turn PRESET 1
+wait 200
 # KEY VEL 127, saved: the simulator's strum presses keys with no sensing behind them, which TOUCH would wait for
 tap SEQ
 turn SELECT 3

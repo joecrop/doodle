@@ -45,7 +45,7 @@ below because the route differs:
 
 - [x] Start from official V15 (the Hub's **Back to official V15** puts it there).
 - [x] Install `doodle.fwsc`: `python3 base/tools/fm1_install.py doodle.fwsc`. It finishes without an error
-      and the FM-1 restarts into Doodle (COZY comes up).
+      and the FM-1 restarts into Doodle (MOCHI comes up, or the instrument it was left on).
 - [ ] `python3 base/tools/fm1_install.py --info` answers `FM-1_48300`.
 - [x] The computer shows the USB device as `Doodle FM-1`.
 

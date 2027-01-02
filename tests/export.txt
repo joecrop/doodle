@@ -1,6 +1,9 @@
 # The loop out to a computer for a .mid (0.3.1): two layers recorded, the computer asks with F0 7D 68 31 4C F7,
 # and every frame comes out (tests/run_tests.sh reads them back with tools/h1_loop_mid.py and checks the file)
 wait 600
+# (a new Doodle starts on MOCHI: to COZY, the next)
+turn PRESET 1
+wait 200
 # KEY VEL 127, saved: the simulator's strum presses keys with no sensing behind them, which TOUCH would wait for
 tap SEQ
 turn K2 2

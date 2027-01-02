@@ -36,6 +36,7 @@ SMALL static void defaults(void)
     st.seq[4] = 1;                               /* steps of 1/16 */
     st.seq[6] = 1;                               /* LAYERS: record, change instrument, record over it */
     st.ninst = NINST;
+    st.inst = I_FIRST;
     for (i = 0; i < NINST; i++)
         inst_default(i);
     st.seq[7] = (uint8_t)(st.ip[0].fx[1] + 1u);

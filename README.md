@@ -67,10 +67,10 @@ FM-1's TRS jack is an input. See [USB audio and MIDI](#usb-audio-and-midi).
 [Install](#install) below takes about two minutes from a terminal.
 
 <p>
-<img src="docs/img/cozy.webp" width="104" alt="COZY"> <img src="docs/img/koi.webp" width="104" alt="KOI"> <img src="docs/img/tide.webp" width="104" alt="TIDE">
+<img src="docs/img/mochi.webp" width="104" alt="MOCHI"> <img src="docs/img/cozy.webp" width="104" alt="COZY"> <img src="docs/img/koi.webp" width="104" alt="KOI"> <img src="docs/img/tide.webp" width="104" alt="TIDE">
 <img src="docs/img/pip.webp" width="104" alt="PIP"> <img src="docs/img/bonk.webp" width="104" alt="BONK"> <img src="docs/img/urchin.webp" width="104" alt="URCHIN"> <img src="docs/img/twang.webp" width="104" alt="TWANG"> <img src="docs/img/lava.webp" width="104" alt="LAVA">
 <img src="docs/img/knot.webp" width="104" alt="KNOT"> <img src="docs/img/ink.webp" width="104" alt="INK"> <img src="docs/img/bard.webp" width="104" alt="BARD"> <img src="docs/img/turbo.webp" width="104" alt="TURBO"> <img src="docs/img/tilt.webp" width="104" alt="TILT">
-<img src="docs/img/plunk.webp" width="104" alt="PLUNK"> <img src="docs/img/mochi.webp" width="104" alt="MOCHI"> <img src="docs/img/band.webp" width="104" alt="B-SIDE">
+<img src="docs/img/plunk.webp" width="104" alt="PLUNK"> <img src="docs/img/band.webp" width="104" alt="B-SIDE">
 </p>
 
 **There is a guide on the device:** press HOME twice. Jake Handy's [guide to h1](https://jakehandy.com/h1) covers the original instruments'
@@ -78,6 +78,7 @@ knobs and algorithms, the settings pages, loop and step recording, and FAQs.
 
 | | Sound | Knobs |
 |---|---|---|
+| **MOCHI** | electric pianos, a Rhodes and a Wurlitzer through their amps and pedals; ENV's SUSTAIN is the pedal. A cat plays every note on its own key | BARK, BELL, MOTION, DRIVE |
 | **COZY** | lo-fi keys | DUST, WOW, MUFFLE, SWAY |
 | **KOI** | struck metal and wood: handpan, kalimba, marimba | MALLET, RIPPLE, LINGER, SINK |
 | **TIDE** | analog pad | GLOW, HALO, DRIFT, SURGE |
@@ -92,7 +93,6 @@ knobs and algorithms, the settings pages, loop and step recording, and FAQs.
 | **TURBO** | eighties synths, a little tape-warped | CHORUS, TAPE, GLARE, DRIVE |
 | **TILT** | electronic drum kits, 8-bit first, on a pinball table that is a drum kit: the kick is the flippers, the snare and toms are the bumpers, the crash fires the plunger | TUNE, DECAY, BOUNCE, BITS |
 | **PLUNK** | drum kits of recorded hits: gong, bells, darbuka, congas, timpani, anvil; a steel tongue drum in the grass of a garden in the rain, by a stone lantern | TUNE, DECAY, WIND, STORM |
-| **MOCHI** | electric pianos, a Rhodes and a Wurlitzer through their amps and pedals; ENV's SUSTAIN is the pedal. A cat plays every note on its own key | BARK, BELL, MOTION, DRIVE |
 | **B-SIDE** | a backing band from one key: a chord on the instrument you choose, and drums and a bass that follow it, on two record players. Its algorithms are its thirteen styles. See [B-side](#b-side) | DRUMS, BASS, KEYS, BUSY |
 
 <p>
@@ -259,7 +259,7 @@ shows what that button is for instead of doing it, and holding one does what it 
 
 | Control | What it does |
 |---|---|
-| PRESETS | Instrument |
+| PRESETS | Instrument: MOCHI first, B-SIDE last |
 | ALGORITHM | One of the instrument's eight algorithms. Each keeps its own four knob settings |
 | KNOB 1–4 | Home screen: the instrument's four live modulations. Settings page: its four columns |
 | SELECT | Home screen: tempo. Settings page: next page. Writing steps (REC on, stopped), on the home screen or the SEQ page: moves the cursor to any step, empty ones too |
